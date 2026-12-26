@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:basic_card",
+    "minecraft:anvil"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:anvil_module"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "dimstorage"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "category": "misc",
+        "ingredients": [
+          {
+            "item": "appliedterminalmodules:ender_chest_module"
+          },
+          {
+            "item": "ae2:engineering_processor"
+          }
+        ],
+        "result": {
+          "item": "appliedterminalmodules:dim_storage_module"
+        }
+      }
+    }
+  ]
+}

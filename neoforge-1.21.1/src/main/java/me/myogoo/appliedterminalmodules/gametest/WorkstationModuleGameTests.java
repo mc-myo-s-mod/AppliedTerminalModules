@@ -33,7 +33,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.GrindstoneEvent;
 import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -51,6 +50,10 @@ public final class WorkstationModuleGameTests {
             var slots = slots(first.menu(), kind);
             helper.assertTrue(slots.size() == kind.inputCount() + 1 && slots.stream().noneMatch(Slot::isActive),
                     "Each absent workstation has deterministic disabled input/output slots: " + kind);
+            for (Slot slot : slots) {
+                slot.set(ItemStack.EMPTY);
+                helper.assertTrue(slot.getItem().isEmpty(), "Empty sync must preserve an inactive slot: " + kind);
+            }
             TestTerminals.install(first, kind.card());
             helper.assertTrue(slots.stream().allMatch(Slot::isActive) && !slots.getLast().mayPlace(new ItemStack(Items.STONE)),
                     "Installing activates the native slots, with a read-only result: " + kind);
@@ -60,7 +63,7 @@ public final class WorkstationModuleGameTests {
             slots.getFirst().set(new ItemStack(Items.STONE));
             helper.assertTrue(slots(second.menu(), kind).stream().allMatch(slot -> slot.getItem().isEmpty()),
                     "Inputs cannot be shared between terminal viewers");
-            WorkstationModuleProvider.returnInputs(first.menu(), kind);
+            slots.getFirst().set(ItemStack.EMPTY);
             TestTerminals.remove(first);
         }
         helper.assertTrue(first.menu().slots.size() == total, "Installing and removing never changes packet slot indices");
@@ -306,25 +309,17 @@ public final class WorkstationModuleGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void removalImmediateCloseReturnsInputsExactlyOnce(GameTestHelper helper) {
+    public static void workstationInputsPersistAcrossCloseAndReopen(GameTestHelper helper) {
         for (var kind : WorkstationKind.values()) {
             var fixture = workstation(helper, kind);
-            var slots = slots(fixture.menu(), kind);
-            slots.getFirst().set(new ItemStack(Items.STONE, 3));
-            TestTerminals.remove(fixture);
-            fixture.menu().clicked(slots.getFirst().index, 0, ClickType.PICKUP, fixture.player());
-            fixture.menu().clicked(slots.getLast().index, 0, ClickType.PICKUP, fixture.player());
-            helper.assertTrue(fixture.menu().getCarried().isEmpty(), "Removed cards immediately reject stale input/output clicks");
+            slots(fixture.menu(), kind).getFirst().set(new ItemStack(Items.STONE, 3));
+            ItemStack card = TestTerminals.cardSlot(fixture.menu()).getItem().copy();
             fixture.menu().removed(fixture.player());
-            NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(fixture.player(), fixture.menu()));
-            helper.assertTrue(fixture.player().getInventory().countItem(Items.STONE) == 3
-                            && slots.stream().allMatch(slot -> slot.getItem().isEmpty()),
-                    "Immediate removal/close must return inputs even without the first card tick: " + kind);
-            WorkstationModuleProvider.returnInputs(fixture.menu(), kind);
-            WorkstationModuleProvider.returnInputs(fixture.menu(), kind);
-            helper.assertTrue(fixture.player().getInventory().countItem(Items.STONE) == 3
-                            && slots.stream().allMatch(slot -> slot.getItem().isEmpty()),
-                    "Close fallback returns each viewer's inputs once, never the preview: " + kind);
+            var reopened = TestTerminals.menu(helper, fixture.player());
+            TestTerminals.cardSlot(reopened).set(card);
+            helper.assertTrue(slots(reopened, kind).getFirst().getItem().getCount() == 3
+                            && fixture.player().getInventory().countItem(Items.STONE) == 0,
+                    "Workstation input stays on the card across close and reopen: " + kind);
         }
         helper.succeed();
     }

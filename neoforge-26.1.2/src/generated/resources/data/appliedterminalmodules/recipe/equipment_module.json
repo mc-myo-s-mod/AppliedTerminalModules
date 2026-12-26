@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:basic_card",
+    "minecraft:iron_chestplate",
+    "minecraft:shield",
+    "ae2:logic_processor"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:equipment_module"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "includes": ["../common/common.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/anvil_rename.png", "textureWidth": 230, "textureHeight": 77, "srcRect": [0, 0, 230, 77] },
+  "text": {
+    "dialog_title": {
+      "position": { "left": 10, "top": 6 }
+    }
+  },
+  "widgets": {
+    "name": { "left": 10, "top": 27, "width": 210, "height": 20 },
+    "apply": { "left": 10, "top": 51, "width": 101, "height": 20 },
+    "cancel": { "left": 119, "top": 51, "width": 101, "height": 20 }
+  }
+}

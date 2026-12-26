@@ -1,36 +1,78 @@
 package me.myogoo.appliedterminalmodules.gametest;
 
 import appeng.menu.me.common.MEStorageMenu;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import io.wispforest.accessories.api.AccessoriesAPI;
+import io.wispforest.accessories.api.AccessoriesCapability;
+import io.wispforest.accessories.api.AccessoriesContainer;
+import io.wispforest.accessories.api.Accessory;
+import io.wispforest.accessories.api.slot.ExtraSlotTypeProperties;
+import io.wispforest.accessories.api.slot.SlotReference;
+import io.wispforest.accessories.data.EntitySlotLoader;
+import io.wispforest.accessories.data.SlotTypeLoader;
 import me.myogoo.appliedterminalmodules.AppliedTerminalModules;
 import me.myogoo.appliedterminalmodules.compat.accessories.AccessoriesModuleProvider;
 import me.myogoo.appliedterminalmodules.init.ModItems;
 import me.myogoo.appliedterminalmodules.menu.ModuleSemantics;
 import me.myogoo.myotus.api.MyotusAPI;
 import me.myogoo.myotus.api.terminal.TerminalModuleSlot;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 @GameTestHolder(AppliedTerminalModules.MOD_ID)
 @PrefixGameTestTemplate(false)
+@EventBusSubscriber(modid = AppliedTerminalModules.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class AccessoriesModuleGameTests {
+    private static final ResourceLocation RESTRICTED_ITEM =
+            ResourceLocation.fromNamespaceAndPath(AppliedTerminalModules.MOD_ID, "gametest_restricted_accessory");
+
+    @SubscribeEvent
+    public static void registerTestAccessoryItem(RegisterEvent event) {
+        if (GameTestHooks.isGametestServer() && ModList.get().isLoaded("accessories")) {
+            event.register(Registries.ITEM, RESTRICTED_ITEM, () -> new Item(new Item.Properties()));
+        }
+    }
     private AccessoriesModuleGameTests() {}
 
     @GameTest(template = "empty", timeoutTicks = 20)
@@ -40,7 +82,7 @@ public final class AccessoriesModuleGameTests {
         helper.assertTrue(ModItems.ACCESSORIES_MODULE.get().isAvailable() == loaded,
                 "Accessories card availability follows the optional dependency");
         if (!loaded) {
-            helper.assertTrue(!TestTerminals.cardSlot(menu).mayPlace(ModItems.ACCESSORIES_MODULE.toStack())
+            helper.assertTrue(TestTerminals.cardSlots(menu).stream().noneMatch(slot -> slot.mayPlace(ModItems.ACCESSORIES_MODULE.toStack()))
                     && MyotusAPI.terminalModules().slots(menu, ModItems.ACCESSORIES_MODULE.get()).isEmpty(),
                     "Without Accessories the card is not installable and no optional provider loads");
         }
@@ -81,15 +123,15 @@ public final class AccessoriesModuleGameTests {
     private static final class AccessoriesChecks {
         private static final String PRIMARY = "appliedterminalmodules_test_a";
         private static final String OTHER = "appliedterminalmodules_test_z";
-        private static final io.wispforest.accessories.api.Accessory RESTRICTED =
-                new io.wispforest.accessories.api.Accessory() {
+        private static final Accessory RESTRICTED =
+                new Accessory() {
                     @Override
-                    public boolean canEquip(ItemStack stack, io.wispforest.accessories.api.slot.SlotReference reference) {
+                    public boolean canEquip(ItemStack stack, SlotReference reference) {
                         return false;
                     }
 
                     @Override
-                    public boolean canUnequip(ItemStack stack, io.wispforest.accessories.api.slot.SlotReference reference) {
+                    public boolean canUnequip(ItemStack stack, SlotReference reference) {
                         return false;
                     }
 
@@ -97,71 +139,163 @@ public final class AccessoriesModuleGameTests {
                     public int maxStackSize(ItemStack stack) { return 2; }
                 };
 
-        private record Fixture(ServerPlayer player, MEStorageMenu menu,
-                io.wispforest.accessories.api.AccessoriesCapability capability,
-                Map<String, io.wispforest.accessories.api.AccessoriesContainer> containers,
-                io.wispforest.accessories.impl.AccessoriesContainerImpl primary) {}
-
-        private static io.wispforest.accessories.api.slot.SlotType type(String name, int amount) {
-            return new io.wispforest.accessories.impl.SlotTypeImpl(name,
-                    io.wispforest.accessories.api.slot.SlotType.EMPTY_SLOT_ICON, 0, amount,
-                    Set.of(ResourceLocation.fromNamespaceAndPath("accessories", "all")),
-                    io.wispforest.accessories.api.DropRule.DEFAULT);
+        private record Fixture(ServerPlayer player, MEStorageMenu menu, AccessoriesCapability capability,
+                AccessoriesContainer primary) {
+            AccessoriesContainer container(String name) {
+                var container = capability.getContainers().get(name);
+                if (container == null) throw new IllegalStateException("Accessories did not load test slot " + name);
+                return container;
+            }
         }
 
-        @SuppressWarnings("unchecked")
         private static void withSlots(GameTestHelper helper, Consumer<Fixture> check) {
-            var typeLoader = io.wispforest.accessories.data.SlotTypeLoader.INSTANCE;
-            var entityLoader = io.wispforest.accessories.data.EntitySlotLoader.INSTANCE;
-            var originalTypes = field(typeLoader, "server");
-            var originalEntities = field(entityLoader, "server");
-            var registry = (Map<net.minecraft.world.item.Item, io.wispforest.accessories.api.Accessory>)
-                    field(null, io.wispforest.accessories.api.AccessoriesAPI.class, "REGISTER");
-            var originalAccessory = registry.get(Items.DIAMOND);
-            boolean hadAccessory = registry.containsKey(Items.DIAMOND);
+            helper.assertTrue(GameTestHooks.isGametestServer(), "Accessories fixture requires the isolated GameTest server");
+            var original = helper.getLevel().getServer().getResourceManager();
+            var originalBindings = snapshotEntityBindings();
             try {
-                var primary = type(PRIMARY, 2);
-                // Deliberately reversed insertion order: equal-priority slot types must sort by name.
-                var types = new LinkedHashMap<String, io.wispforest.accessories.api.slot.SlotType>();
-                types.put(OTHER, type(OTHER, 1));
-                types.put(PRIMARY, primary);
-                var allTypes = new LinkedHashMap<>((Map<String, io.wispforest.accessories.api.slot.SlotType>) originalTypes);
-                allTypes.putAll(types);
-                setField(typeLoader, "server", allTypes);
-                var entityTypes = new LinkedHashMap<>((Map<EntityType<?>, Map<String,
-                        io.wispforest.accessories.api.slot.SlotType>>) originalEntities);
-                entityTypes.put(EntityType.PLAYER, types);
-                setField(entityLoader, "server", entityTypes);
-                io.wispforest.accessories.impl.AccessoriesCapabilityImpl.clearValidationCache(false);
+                loadLayout(PRIMARY);
                 var player = TestTerminals.player(helper);
-                var capability = io.wispforest.accessories.api.AccessoriesCapability.get(player);
+                var capability = AccessoriesCapability.get(player);
                 helper.assertTrue(capability != null, "Player must have an Accessories capability");
-                var containers = (Map<String, io.wispforest.accessories.api.AccessoriesContainer>)
-                        field(capability.getHolder(), "slotContainers");
-                var container = (io.wispforest.accessories.impl.AccessoriesContainerImpl)
-                        capability.getContainers().get(PRIMARY);
-                helper.assertTrue(container != null, "Synthetic native Accessories containers initialize");
-                io.wispforest.accessories.api.AccessoriesAPI.registerAccessory(Items.DIAMOND, RESTRICTED);
-                check.accept(new Fixture(player, TestTerminals.menu(helper, player), capability, containers, container));
+                var primary = capability.getContainers().get(PRIMARY);
+                var other = capability.getContainers().get(OTHER);
+                helper.assertTrue(primary != null && primary.getSize() == 2 && other != null && other.getSize() == 1,
+                        "The test datapack must create the two native test containers with sizes two and one");
+                helper.assertTrue(EntitySlotLoader.getEntitySlots(player).keySet().stream().limit(2).toList()
+                                .equals(List.of(OTHER, PRIMARY)),
+                        "Native bindings must present the equal-priority test slots in reverse identifier order");
+                check.accept(new Fixture(player, TestTerminals.menu(helper, player), capability, primary));
             } finally {
-                setField(typeLoader, "server", originalTypes);
-                setField(entityLoader, "server", originalEntities);
-                io.wispforest.accessories.impl.AccessoriesCapabilityImpl.clearValidationCache(false);
-                if (hadAccessory) registry.put(Items.DIAMOND, originalAccessory);
-                else registry.remove(Items.DIAMOND);
+                reload(SlotTypeLoader.INSTANCE, original);
+                try (var resources = packResources(bindingResources(originalBindings))) {
+                    reload(EntitySlotLoader.INSTANCE, resources);
+                }
+                helper.assertTrue(snapshotEntityBindings().equals(originalBindings),
+                        "The test must restore the original Accessories entity bindings");
             }
+        }
+
+        private static Map<ResourceLocation, List<String>> snapshotEntityBindings() {
+            // Runtime reloads have no Accessories tag lookup context. Save the resolved entity IDs and order.
+            Map<ResourceLocation, List<String>> bindings = new LinkedHashMap<>();
+            EntitySlotLoader.INSTANCE.getEntitySlotData(false).forEach((entity, slots) ->
+                    bindings.put(BuiltInRegistries.ENTITY_TYPE.getKey(entity), List.copyOf(slots.keySet())));
+            return bindings;
+        }
+
+        private static Map<String, String> bindingResources(Map<ResourceLocation, List<String>> bindings) {
+            Map<String, String> resources = new LinkedHashMap<>();
+            bindings.forEach((id, slots) -> {
+                var entities = new JsonArray();
+                entities.add(id.toString());
+                var names = new JsonArray();
+                // Accessories registers strict slots itself and rejects their use in data packs.
+                slots.stream().filter(slot -> !ExtraSlotTypeProperties.getProperty(slot, false).strictMode())
+                        .forEach(names::add);
+                if (names.isEmpty()) return;
+                var binding = new JsonObject();
+                binding.add("entities", entities);
+                binding.add("slots", names);
+                resources.put("accessories/entity/" + id.getNamespace() + "/" + id.getPath() + ".json",
+                        binding.toString());
+            });
+            return resources;
+        }
+
+        private static void loadLayout(String primary) {
+            // Reverse the slot binding order to exercise the terminal's identifier tie-break.
+            try (var resources = packResources(Map.of(
+                    "accessories/slot/" + primary + ".json", slotDefinition(2),
+                    "accessories/slot/" + OTHER + ".json", slotDefinition(1),
+                    "accessories/entity/player.json", """
+                            {"entities":["minecraft:player"],"slots":["%s","%s"]}
+                            """.formatted(OTHER, primary)))) {
+                reload(SlotTypeLoader.INSTANCE, resources);
+                reload(EntitySlotLoader.INSTANCE, resources);
+            }
+        }
+
+        private static String slotDefinition(int size) {
+            return """
+                    {"amount":%d,"operation":"set","order":0,"validators":["accessories:all"]}
+                    """.formatted(size);
+        }
+
+        private static MultiPackResourceManager packResources(Map<String, String> data) {
+            return new MultiPackResourceManager(PackType.SERVER_DATA, List.of(new SlotPack(data)));
+        }
+
+        private static void reload(PreparableReloadListener listener, ResourceManager resources) {
+            listener.reload(CompletableFuture::completedFuture, resources, InactiveProfiler.INSTANCE,
+                    InactiveProfiler.INSTANCE, Runnable::run, Runnable::run).join();
+        }
+
+        private static void resetContainers(Fixture fixture) {
+            var player = fixture.player();
+            var connection = player.connection;
+            try {
+                // The embedded player has no negotiated Accessories payloads.
+                player.connection = null;
+                AccessoriesCapability.get(player).reset(true);
+            } finally {
+                player.connection = connection;
+            }
+        }
+
+        private record SlotPack(Map<String, String> data) implements PackResources {
+            private static final String NAMESPACE = AppliedTerminalModules.MOD_ID;
+
+            private static IoSupplier<InputStream> stream(String json) {
+                return () -> new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
+            }
+
+            @Override public IoSupplier<InputStream> getRootResource(String... path) { return null; }
+
+            @Override
+            public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
+                if (type != PackType.SERVER_DATA || !NAMESPACE.equals(id.getNamespace())) return null;
+                var json = data.get(id.getPath());
+                return json == null ? null : stream(json);
+            }
+
+            @Override
+            public void listResources(PackType type, String namespace, String path, ResourceOutput output) {
+                if (type != PackType.SERVER_DATA || !NAMESPACE.equals(namespace)) return;
+                data.forEach((name, json) -> {
+                    if (name.startsWith(path + "/")) {
+                        output.accept(ResourceLocation.fromNamespaceAndPath(namespace, name), stream(json));
+                    }
+                });
+            }
+
+            @Override
+            public Set<String> getNamespaces(PackType type) {
+                return type == PackType.SERVER_DATA ? Set.of(NAMESPACE) : Set.of();
+            }
+
+            @Override public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) { return null; }
+
+            @Override
+            public PackLocationInfo location() {
+                return new PackLocationInfo("atm_accessories_gametest", Component.literal("ATM Accessories GameTest"),
+                        PackSource.DEFAULT, Optional.empty());
+            }
+
+            @Override public void close() {}
         }
 
         private static void validation(GameTestHelper helper) {
             withSlots(helper, fixture -> {
                 var menu = fixture.menu();
                 var slots = menu.getSlots(ModuleSemantics.ACCESSORIES);
-                helper.assertTrue(slots.size() == 3 && slots.stream().noneMatch(Slot::isActive),
-                        "Three functional slots, without cosmetics, remain registered but inactive without the card");
+                int functionalSlots = fixture.capability().getContainers().values().stream()
+                        .mapToInt(AccessoriesContainer::getSize).sum();
+                helper.assertTrue(slots.size() == functionalSlots && slots.stream().noneMatch(Slot::isActive),
+                        "Every functional slot, including native armor slots, is registered and inactive without the card");
                 fixture.primary().getAccessories().setItem(0, new ItemStack(Items.IRON_INGOT));
                 fixture.primary().getAccessories().setItem(1, new ItemStack(Items.GOLD_INGOT));
                 fixture.primary().getCosmeticAccessories().setItem(0, new ItemStack(Items.EMERALD));
-                fixture.containers().get(OTHER).getAccessories().setItem(0, new ItemStack(Items.REDSTONE));
+                fixture.container(OTHER).getAccessories().setItem(0, new ItemStack(Items.REDSTONE));
                 TestTerminals.install(menu, ModItems.ACCESSORIES_MODULE.get());
                 helper.assertTrue(slots.get(0).getItem().is(Items.IRON_INGOT)
                         && slots.get(1).getItem().is(Items.GOLD_INGOT)
@@ -169,11 +303,14 @@ public final class AccessoriesModuleGameTests {
                         && new AccessoriesModuleProvider().isLayoutValid(menu),
                         "Equal-priority types sort by identifier, then functional slot index");
                 var slot = slots.getFirst();
+                var item = BuiltInRegistries.ITEM.getOptional(RESTRICTED_ITEM).orElseThrow();
+                AccessoriesAPI.registerAccessory(item, RESTRICTED);
+                var restricted = new ItemStack(item);
                 helper.assertTrue(slot.mayPlace(new ItemStack(Items.STICK))
-                        && !slot.mayPlace(new ItemStack(Items.DIAMOND))
-                        && slot.getMaxStackSize(new ItemStack(Items.DIAMOND)) == 2,
+                        && !slot.mayPlace(restricted)
+                        && slot.getMaxStackSize(restricted) == 2,
                         "Native Accessories canEquip and maxStackSize remain authoritative");
-                fixture.primary().getAccessories().setItem(0, new ItemStack(Items.DIAMOND));
+                fixture.primary().getAccessories().setItem(0, restricted);
                 helper.assertTrue(!slot.mayPickup(fixture.player()) && slot.remove(1).isEmpty(),
                         "Accessory-specific canUnequip blocks direct removal");
                 var cursed = new ItemStack(Items.IRON_HELMET);
@@ -197,9 +334,10 @@ public final class AccessoriesModuleGameTests {
                 TestTerminals.install(menu, ModItems.ACCESSORIES_MODULE.get());
                 fixture.primary().getAccessories().setItem(0, new ItemStack(Items.IRON_INGOT));
                 helper.assertTrue(slots.getFirst().getItem().is(Items.IRON_INGOT), "Bind initial live inventory");
-                var replacement = new io.wispforest.accessories.impl.AccessoriesContainerImpl(fixture.capability(), type(PRIMARY, 2));
+                resetContainers(fixture);
+                var replacement = fixture.container(PRIMARY);
+                helper.assertTrue(replacement != fixture.primary(), "Native reset must replace the full container");
                 replacement.getAccessories().setItem(0, new ItemStack(Items.GOLD_INGOT));
-                fixture.containers().put(PRIMARY, replacement);
                 helper.assertTrue(new AccessoriesModuleProvider().isLayoutValid(menu)
                         && slots.getFirst().getItem().is(Items.GOLD_INGOT),
                         "Same-layout full container replacement rebinds permanent slots");
@@ -249,16 +387,17 @@ public final class AccessoriesModuleGameTests {
                 TestTerminals.install(menu, ModItems.ACCESSORIES_MODULE.get());
                 fixture.primary().getAccessories().setItem(0, new ItemStack(Items.IRON_INGOT));
                 String replacementName = PRIMARY + "_replacement";
-                var replacementType = type(replacementName, 2);
-                var types = io.wispforest.accessories.data.SlotTypeLoader.INSTANCE.getSlotTypes(false);
-                types.put(replacementName, replacementType);
-                var entityTypes = io.wispforest.accessories.data.EntitySlotLoader.getEntitySlots(fixture.player());
-                entityTypes.remove(PRIMARY);
-                entityTypes.put(replacementName, replacementType);
-                fixture.containers().remove(PRIMARY);
-                var replacement = new io.wispforest.accessories.impl.AccessoriesContainerImpl(fixture.capability(), replacementType);
+                loadLayout(replacementName);
+                resetContainers(fixture);
+                var replacement = fixture.container(replacementName);
                 replacement.getAccessories().setItem(0, new ItemStack(Items.GOLD_INGOT));
-                fixture.containers().put(replacementName, replacement);
+                var nativeBindings = EntitySlotLoader.getEntitySlots(fixture.player());
+                helper.assertTrue(!nativeBindings.containsKey(PRIMARY) && nativeBindings.containsKey(replacementName),
+                        "The native reload must replace the old entity slot binding");
+                int replacementSlotCount = new AccessoriesModuleProvider().createSlots(menu).size();
+                helper.assertTrue(replacement.getSize() == fixture.primary().getSize()
+                                && replacementSlotCount == slots.size(),
+                        "The new identifier must preserve the old layout's slot count");
                 helper.assertTrue(!new AccessoriesModuleProvider().isLayoutValid(menu)
                         && !slots.getFirst().isActive() && slots.getFirst().getItem().isEmpty()
                         && slots.getFirst().remove(1).isEmpty()
@@ -313,28 +452,6 @@ public final class AccessoriesModuleGameTests {
 
             @Override
             public ItemStack getItemStack() { return stack == null ? super.getItemStack() : stack; }
-        }
-
-        private static Object field(Object owner, String name) { return field(owner, owner.getClass(), name); }
-
-        private static Object field(Object owner, Class<?> type, String name) {
-            try {
-                var field = type.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(owner);
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot prepare native Accessories fixture: " + name, error);
-            }
-        }
-
-        private static void setField(Object owner, String name, Object value) {
-            try {
-                var field = owner.getClass().getDeclaredField(name);
-                field.setAccessible(true);
-                field.set(owner, value);
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot restore native Accessories fixture: " + name, error);
-            }
         }
     }
 }

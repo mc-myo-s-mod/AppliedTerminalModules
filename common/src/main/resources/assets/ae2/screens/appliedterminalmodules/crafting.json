@@ -1,0 +1,25 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/crafting.png", "textureWidth": 126, "textureHeight": 82, "srcRect": [0, 0, 126, 82] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/crafting_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 126, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 90, "height": 16 },
+    "arrow": { "left": 67, "top": 42, "width": 23, "height": 16 }
+  },
+  "slots": {
+    "0": { "left": 10, "top": 24 },
+    "1": { "left": 28, "top": 24 },
+    "2": { "left": 46, "top": 24 },
+    "3": { "left": 10, "top": 42 },
+    "4": { "left": 28, "top": 42 },
+    "5": { "left": 46, "top": 42 },
+    "6": { "left": 10, "top": 60 },
+    "7": { "left": 28, "top": 60 },
+    "8": { "left": 46, "top": 60 },
+    "9": { "left": 97, "top": 42 }
+  }
+}

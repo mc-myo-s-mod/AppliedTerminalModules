@@ -8,9 +8,9 @@ import appeng.menu.me.common.MEStorageMenu;
 import me.myogoo.appliedterminalmodules.init.ModItems;
 import me.myogoo.myotus.api.MyotusAPI;
 import me.myogoo.myotus.api.terminal.ITerminalModuleProvider;
-import me.myogoo.myotus.api.terminal.TerminalModuleSlot;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
+import me.myogoo.myotus.api.terminal.TerminalModuleContainer;
+import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultContainer;
@@ -19,11 +19,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 
-/** Each open terminal owns its grid; no terminal-host inventory or ME extraction is required. */
+/** Crafting inputs are stored on the installed module card. */
 public final class CraftingModuleProvider implements ITerminalModuleProvider {
     @Override
     public List<? extends Slot> createSlots(MEStorageMenu menu) {
-        var state = new CraftingState(menu);
+        var state = MyotusAPI.terminalModules().getOrCreateState(menu, ModItems.CRAFTING_MODULE.get(),
+                CraftingState.class, CraftingState::new);
         List<Slot> slots = new ArrayList<>(10);
         for (int i = 0; i < 9; i++) {
             slots.add(new Slot(state.grid, i, -10000, -10000));
@@ -32,64 +33,87 @@ public final class CraftingModuleProvider implements ITerminalModuleProvider {
         return slots;
     }
 
+    @Override
+    public void onMenuClose(MEStorageMenu menu) {
+        close(menu);
+    }
+
+    public static void open(MEStorageMenu menu) {
+        var state = state(menu);
+        if (state != null) state.open();
+    }
+
     public static void refresh(MEStorageMenu menu) {
         var state = state(menu);
         if (state != null) state.updateResult();
     }
 
-    /** Removal callbacks receive a card snapshot, so return the menu's inputs instead of editing the card. */
-    public static void returnIngredients(MEStorageMenu menu) {
+    public static void close(MEStorageMenu menu) {
         var state = state(menu);
-        if (state == null || menu.isClientSide()) return;
-        state.updating = true;
-        try {
-            for (int i = 0; i < 9; i++) {
-                ItemStack stack = state.grid.removeItemNoUpdate(i);
-                if (stack.isEmpty()) continue;
-                var player = (ServerPlayer) menu.getPlayer();
-                if (!player.isAlive() || player.hasDisconnected()) {
-                    player.drop(stack, false);
-                } else {
-                    menu.getPlayerInventory().placeItemBackInInventory(stack);
-                }
-            }
-        } finally {
-            state.updating = false;
-            state.updateResult();
+        if (state == null) return;
+        if (state.listenerHandle != null) {
+            try { state.listenerHandle.close(); } catch (Exception e) { throw new IllegalStateException(e); }
+            state.listenerHandle = null;
         }
+        state.result.clearContent();
     }
 
     private static CraftingState state(MEStorageMenu menu) {
-        var slots = MyotusAPI.terminalModules().slots(menu, ModItems.CRAFTING_MODULE.get());
-        if (slots.isEmpty()) return null;
-        var output = (TerminalModuleSlot) slots.getLast();
-        return ((CraftingOutputSlot) output.getDelegate()).state;
+        return MyotusAPI.terminalModules().getState(menu, ModItems.CRAFTING_MODULE.get(), CraftingState.class).orElse(null);
     }
 
-    private static final class CraftingGrid extends SimpleContainer implements CraftingContainer {
-        private CraftingGrid() { super(9); }
-
-        @Override
-        public int getWidth() { return 3; }
-
-        @Override
-        public int getHeight() { return 3; }
+    private static final class CraftingGrid implements CraftingContainer {
+        private final TerminalModuleContainer storage;
+        private CraftingGrid(TerminalModuleContainer storage) { this.storage = storage; }
+        @Override public int getWidth() { return 3; }
+        @Override public int getHeight() { return 3; }
+        @Override public List<ItemStack> getItems() {
+            List<ItemStack> items = new ArrayList<>(9);
+            for (int i = 0; i < 9; i++) items.add(storage.getItem(i));
+            return items;
+        }
+        @Override public void fillStackedContents(StackedContents contents) {
+            for (int i = 0; i < 9; i++) contents.accountStack(storage.getItem(i));
+        }
+        @Override public int getContainerSize() { return storage.getContainerSize(); }
+        @Override public boolean isEmpty() { return storage.isEmpty(); }
+        @Override public ItemStack getItem(int slot) { return storage.getItem(slot); }
+        @Override public ItemStack removeItem(int slot, int count) { return storage.removeItem(slot, count); }
+        @Override public ItemStack removeItemNoUpdate(int slot) { return storage.removeItemNoUpdate(slot); }
+        @Override public void setItem(int slot, ItemStack stack) { storage.setItem(slot, stack); }
+        @Override public void clearContent() { storage.clearContent(); }
+        @Override public void setChanged() { storage.setChanged(); }
+        @Override public boolean stillValid(Player player) { return storage.stillValid(player); }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return storage.canPlaceItem(slot, stack); }
     }
 
     private static final class CraftingState {
         private final MEStorageMenu menu;
-        private final CraftingGrid grid = new CraftingGrid();
+        private final CraftingGrid grid;
+        private AutoCloseable listenerHandle;
         private final ResultContainer result = new ResultContainer();
         private boolean updating;
 
         private CraftingState(MEStorageMenu menu) {
             this.menu = menu;
-            grid.addListener(container -> updateResult());
+            grid = new CraftingGrid(MyotusAPI.terminalModules().getOrCreateContainer(menu, ModItems.CRAFTING_MODULE.get(), 9));
+            open();
+        }
+
+        private void open() {
+            if (menu.isClientSide()) return;
+            if (listenerHandle == null) listenerHandle = grid.storage.addChangeListener(this::updateResult);
+            updateResult();
         }
 
         private void updateResult() {
             // The client receives the authoritative preview through the permanent result slot.
             if (updating || menu.isClientSide()) return;
+            if (!grid.storage.isCardBound()) {
+                result.setRecipeUsed(null);
+                result.clearContent();
+                return;
+            }
             var level = menu.getPlayer().level();
             var input = grid.asCraftInput();
             var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
@@ -105,7 +129,6 @@ public final class CraftingModuleProvider implements ITerminalModuleProvider {
 
     private static final class CraftingOutputSlot extends ResultSlot {
         private final CraftingState state;
-        private boolean extracted;
 
         private CraftingOutputSlot(CraftingState state) {
             super(state.menu.getPlayer(), state.grid, state.result, 0, -10000, -10000);
@@ -131,21 +154,15 @@ public final class CraftingModuleProvider implements ITerminalModuleProvider {
 
         @Override
         public ItemStack remove(int count) {
-            if (count <= 0 || count < getItem().getCount()) return ItemStack.EMPTY;
-            ItemStack taken = super.remove(count);
-            extracted = !taken.isEmpty();
-            return taken;
+            return count <= 0 || count < getItem().getCount() ? ItemStack.EMPTY : super.remove(count);
         }
 
         @Override
         public void onTake(Player player, ItemStack stack) {
             state.updating = true;
             try {
-                // Vanilla number-key transfer skips remove(); Myotus's wrapper cannot forward onSwapCraft.
-                if (!extracted) super.onQuickCraft(stack, stack.getCount());
                 super.onTake(player, stack);
             } finally {
-                extracted = false;
                 state.updating = false;
                 state.updateResult();
             }

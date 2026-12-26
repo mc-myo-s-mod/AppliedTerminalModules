@@ -7,11 +7,15 @@ navigation:
 
 # Applied Terminal Modules
 
-Applied Terminal Modules adds equipment, crafting, workstation and optional accessory panels to AE2 terminals through Myotus. This section covers Minecraft 1.21.1 on NeoForge.
+Applied Terminal Modules adds equipment, crafting, restocking, workstation and accessory panels to AE2 terminals through Myotus.
 
 ## Modules
 
 <CategoryIndex category="applied terminal modules" />
+
+## Ender chests
+
+The [Ender Chest Module](ender_chest_module.md) follows the player using the terminal. For a modded chest, hold its matching card and **sneak and right-click** the chest before installation. Each card remembers one channel. The items stay in their original storage. Different cards work side by side.
 
 ## Install a module card
 
@@ -20,15 +24,15 @@ Applied Terminal Modules adds equipment, crafting, workstation and optional acce
 3. Place the card in an empty **Myotus terminal card slot**. If View Cell slots are also shown, use the card column, rather than the View Cell column.
 4. The module panel appears while the card is installed. Different module types can be used together; only one card of each item type can be installed in a terminal.
 
-To remove a module, take its card out of the same slot. Equipment, Curios and Accessories items remain equipped. Crafting, workstation and charging inputs return to your inventory; overflow is dropped.
+Remove a card from its slot to close that panel. Equipment and accessories stay equipped. Each card retains its inputs, charging item or restock targets. Players using the same terminal share the items on its cards.
 
 If the toolbar button is hidden, enable it in [Myotus's Terminal Settings](myotus:feature/terminal-settings.md), or use the configured panel key. If there is no room for a module panel, reduce the GUI scale or make room around the terminal.
 
 ## Move and reset panels
 
-All nine module panels share Myotus's movement animation and edge snapping settings. Clicking a panel brings it to the front when panels overlap. Automatic placement groups the panels to the left of the terminal.
+Myotus places panels in the space around the terminal. Click an exposed part of a panel to bring it to the front. Myotus settings control movement animations and edge snapping.
 
-Drag a panel by its handle. Positions are saved on this client and restored when the terminal is reopened. **Position Reset** in Myotus's terminal settings restores automatic placement for all nine panels, including currently uninstalled modules.
+Drag a title bar to move a panel. Positions are saved on this client. **Position Reset** in Myotus settings clears saved positions, including those of uninstalled modules, and restores automatic placement.
 
 ## Open the guide
 

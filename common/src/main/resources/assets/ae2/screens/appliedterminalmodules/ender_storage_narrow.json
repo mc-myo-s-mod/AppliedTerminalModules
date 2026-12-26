@@ -1,0 +1,11 @@
+{
+  "includes": ["chest_grid_narrow.json", "chest_colours.json"],
+  "widgets": {
+    "badge": { "left": 4, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 22, "top": 2, "width": 74, "height": 16 },
+    "address": { "left": 96, "top": 3, "width": 20, "height": 14 }
+  },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/ender_storage_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  }
+}

@@ -20,6 +20,8 @@ This module requires **Accessories**. When `accessories_compat_layer` is install
 
 Install the card in a [Myotus terminal card slot](index.md) to manage the accessory slots supplied by Accessories and other installed mods. The module uses slots provided by Accessories, including its Curios-compatible inventory when the bridge is enabled; it does not add accessory slots.
 
+The panel shows **up to ten slots** in two rows of five. Use the mouse wheel or the scrollbar to move through additional rows.
+
 Accessories determines which items each slot accepts and whether an equipped item may be removed. Removing the card or closing the terminal leaves equipped items in their slots.
 
 ## Recipe

@@ -1,0 +1,6 @@
+{
+  "includes": ["chest_grid.json"],
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/ender_chest_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  }
+}

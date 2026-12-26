@@ -1,6 +1,7 @@
 package me.myogoo.appliedterminalmodules.gametest;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
@@ -13,7 +14,8 @@ import appeng.api.storage.MEStorage;
 import appeng.api.util.IConfigManager;
 import appeng.menu.locator.MenuLocators;
 import appeng.menu.me.common.MEStorageMenu;
-import me.myogoo.myotus.menu.MyoSlotSemantics;
+import appeng.menu.slot.AppEngSlot;
+import me.myogoo.myotus.api.MyotusAPI;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -39,7 +41,7 @@ public final class TestTerminals {
     public static Fixture create(GameTestHelper helper) {
         var player = player(helper);
         var menu = menu(helper, player);
-        return new Fixture(player, menu, List.copyOf(menu.getSlots(MyoSlotSemantics.MYO_UPGRADE_SLOT)));
+        return new Fixture(player, menu, cardSlots(menu));
     }
 
     public static void install(Fixture fixture, Item card) { install(fixture.menu(), card); }
@@ -84,8 +86,28 @@ public final class TestTerminals {
         return menu;
     }
 
+    public static List<Slot> cardSlots(MEStorageMenu menu) {
+        var cards = MyotusAPI.terminalCards();
+        var installed = cards.installedCardItems(menu);
+        var available = cards.availableCards(menu);
+        var ordinaryItem = new ItemStack(Items.STONE);
+        // Identify the native card slot group by its item rules, then keep AE2's slot order.
+        var groups = menu.slots.stream()
+                .filter(slot -> slot instanceof AppEngSlot && slot.isActive() && !slot.mayPlace(ordinaryItem))
+                .filter(slot -> installed.contains(slot.getItem().getItem())
+                        || available.stream().anyMatch(slot::mayPlace))
+                .map(menu::getSlotSemantic)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (groups.size() != 1) {
+            throw new IllegalStateException("Expected one terminal card slot group, found " + groups.size());
+        }
+        return List.copyOf(menu.getSlots(groups.iterator().next()));
+    }
+
     public static Slot cardSlot(MEStorageMenu menu) {
-        return menu.getSlots(MyoSlotSemantics.MYO_UPGRADE_SLOT).getFirst();
+        return cardSlots(menu).getFirst();
     }
 
     public static void install(MEStorageMenu menu, Item card) {

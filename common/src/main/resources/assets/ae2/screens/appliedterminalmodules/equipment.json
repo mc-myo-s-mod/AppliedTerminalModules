@@ -1,0 +1,13 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/equipment.png", "textureWidth": 110, "textureHeight": 46, "srcRect": [0, 0, 110, 46] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/equipment_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 110, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 74, "height": 16 },
+    "grid": { "left": 10, "top": 23, "width": 90, "height": 18 }
+  }
+}

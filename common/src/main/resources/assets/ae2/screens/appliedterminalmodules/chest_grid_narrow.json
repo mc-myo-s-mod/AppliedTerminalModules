@@ -1,0 +1,15 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/chest_grid_narrow.png", "textureWidth": 126, "textureHeight": 80, "srcRect": [0, 0, 126, 80] },
+  "images": {
+    "rail": { "texture": "appliedterminalmodules:textures/gui/chest_scroll.png", "textureWidth": 7, "textureHeight": 54, "srcRect": [0, 0, 7, 54] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 126, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 65, "height": 16 },
+    "address": { "left": 90, "top": 3, "width": 25, "height": 14 },
+    "grid": { "left": 5, "top": 22, "width": 108, "height": 54 },
+    "scroll": { "left": 115, "top": 22, "width": 7, "height": 54 }
+  }
+}

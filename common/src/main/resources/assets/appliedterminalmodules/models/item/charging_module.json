@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ae2:item/advanced_card",
-    "layer1": "ae2:block/charger"
+    "layer0": "appliedterminalmodules:item/charging_module"
   }
 }

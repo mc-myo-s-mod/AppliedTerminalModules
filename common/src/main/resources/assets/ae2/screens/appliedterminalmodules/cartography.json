@@ -1,0 +1,20 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/cartography.png", "textureWidth": 126, "textureHeight": 126, "srcRect": [0, 0, 126, 126] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/cartography_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 126, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 90, "height": 16 },
+    "map": { "left": 30, "top": 54, "width": 66, "height": 66 },
+    "invalid": { "left": 71, "top": 26, "width": 16, "height": 16 },
+    "arrow": { "left": 67, "top": 26, "width": 23, "height": 16 }
+  },
+  "slots": {
+    "0": { "left": 14, "top": 26 },
+    "1": { "left": 46, "top": 26 },
+    "2": { "left": 97, "top": 26 }
+  }
+}

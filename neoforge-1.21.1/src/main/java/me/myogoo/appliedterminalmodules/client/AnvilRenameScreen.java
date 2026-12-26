@@ -3,8 +3,7 @@ package me.myogoo.appliedterminalmodules.client;
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.AESubScreen;
 import appeng.client.gui.widgets.ConfirmableTextField;
-import appeng.menu.me.common.MEStorageMenu;
-import me.myogoo.appliedterminalmodules.menu.ModuleSemantics;
+import appeng.menu.AEBaseMenu;
 import me.myogoo.appliedterminalmodules.network.WorkstationPackets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -13,24 +12,23 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Uses AE2's sub-screen lifecycle so entering a name never closes the terminal menu. */
-final class AnvilRenameScreen extends AESubScreen<MEStorageMenu, AEBaseScreen<MEStorageMenu>> {
+final class AnvilRenameScreen<M extends AEBaseMenu> extends AESubScreen<M, AEBaseScreen<M>> {
     private final ConfirmableTextField name;
 
-    private AnvilRenameScreen(AEBaseScreen<MEStorageMenu> parent) {
+    private AnvilRenameScreen(AEBaseScreen<M> parent, String initialName) {
         super(parent, "/screens/appliedterminalmodules/anvil_rename.json");
         setTextContent("dialog_title", Component.translatable("gui.appliedterminalmodules.anvil.rename"));
         name = new ConfirmableTextField(style, Minecraft.getInstance().font, 0, 0, 0, 0);
         name.setMaxLength(50);
-        name.setValue(menu.getSlots(ModuleSemantics.ANVIL).getFirst().getItem().getHoverName().getString());
+        name.setValue(initialName);
         name.setOnConfirm(this::apply);
         widgets.add("name", name);
         widgets.add("apply", Button.builder(CommonComponents.GUI_DONE, button -> apply()).build());
         widgets.add("cancel", Button.builder(CommonComponents.GUI_CANCEL, button -> returnToParent()).build());
     }
 
-    @SuppressWarnings("unchecked")
-    static void open(AEBaseScreen<?> parent) {
-        parent.switchToScreen(new AnvilRenameScreen((AEBaseScreen<MEStorageMenu>) parent));
+    static void open(AEBaseScreen<?> parent, String initialName) {
+        parent.switchToScreen(new AnvilRenameScreen<>(parent, initialName));
     }
 
     @Override

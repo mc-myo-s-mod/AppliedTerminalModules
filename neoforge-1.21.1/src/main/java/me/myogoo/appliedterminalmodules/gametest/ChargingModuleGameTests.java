@@ -34,9 +34,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -124,7 +122,20 @@ public final class ChargingModuleGameTests {
             fixture.slot().setByPlayer(partial);
             tick(fixture.menu());
             int received = partial.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
-            helper.assertTrue(received > 0 && received <= 3, "Actual FE acceptance, not simulation, is authoritative");
+            helper.assertTrue(received == 0, "A second charge attempt in the same tick is skipped");
+            close(helper, stored(fixture.energy()), before, "A second same-tick attempt consumes no power");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void partialFEReceiverPaysOnlyForAcceptedPower(GameTestHelper helper) {
+        powered(helper, fixture -> {
+            double before = stored(fixture.energy());
+            ItemStack partial = feTool("partial", 0);
+            fixture.slot().setByPlayer(partial);
+            tick(fixture.menu());
+            int received = partial.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
+            helper.assertTrue(received > 0 && received <= 3, "Actual FE acceptance is authoritative");
             close(helper, before - stored(fixture.energy()), PowerUnit.FE.convertTo(PowerUnit.AE, received),
                     "Partial receiver pays only for actual accepted FE");
         });
@@ -181,73 +192,21 @@ public final class ChargingModuleGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void removalAndCloseReturnOwnedItemExactlyOnce(GameTestHelper helper) {
+    public static void chargingItemPersistsAcrossCloseAndReopen(GameTestHelper helper) {
         var fixture = TestTerminals.create(helper);
         TestTerminals.install(fixture, ModItems.CHARGING_MODULE.get());
-        TestTerminals.broadcast(helper, fixture);
-        var slot = slot(fixture.menu());
-        slot.setByPlayer(AEItems.CHARGED_STAFF.stack());
-        TestTerminals.remove(fixture);
-        TestTerminals.broadcast(helper, fixture);
+        slot(fixture.menu()).setByPlayer(AEItems.CHARGED_STAFF.stack());
+        ItemStack card = TestTerminals.cardSlot(fixture.menu()).getItem().copy();
         fixture.menu().removed(fixture.player());
-        ChargingModuleProvider.returnItem(fixture.menu());
-        helper.assertTrue(slot.getItem().isEmpty()
-                        && fixture.player().getInventory().countItem(AEItems.CHARGED_STAFF.get()) == 1,
-                "Card removal and repeated close return the tool exactly once");
-        var second = TestTerminals.create(helper);
-        TestTerminals.install(second, ModItems.CHARGING_MODULE.get());
-        slot(second.menu()).setByPlayer(AEItems.CHARGED_STAFF.stack());
-        TestTerminals.remove(second);
-        second.menu().removed(second.player());
-        NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(second.player(), second.menu()));
-        NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(second.player(), second.menu()));
-        helper.assertTrue(second.player().getInventory().countItem(AEItems.CHARGED_STAFF.get()) == 1,
-                "Close-event fallback also returns an item removed before the first broadcast");
+        var reopened = TestTerminals.menu(helper, fixture.player());
+        TestTerminals.cardSlot(reopened).set(card);
+        helper.assertTrue(slot(reopened).getItem().is(AEItems.CHARGED_STAFF.get())
+                        && fixture.player().getInventory().countItem(AEItems.CHARGED_STAFF.get()) == 0,
+                "Charging item stays on the card across close and reopen");
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void fullInventoryDeathAndDisconnectDropInsteadOfLosingTools(GameTestHelper helper) {
-        for (int mode = 0; mode < 3; mode++) {
-            var fixture = TestTerminals.create(helper);
-            var pos = helper.absolutePos(BlockPos.ZERO);
-            fixture.player().setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
-            var area = fixture.player().getBoundingBox().inflate(3);
-            TestTerminals.install(fixture, ModItems.CHARGING_MODULE.get());
-            var slot = slot(fixture.menu());
-            slot.setByPlayer(AEItems.CHARGED_STAFF.stack());
-            int before = droppedTools(helper, area);
-            if (mode == 0) {
-                var inventory = fixture.player().getInventory();
-                for (int i = 0; i < inventory.getContainerSize(); i++) inventory.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
-            } else if (mode == 1) fixture.player().setHealth(0);
-            else {
-                fixture.player().disconnect();
-                helper.assertTrue(fixture.player().hasDisconnected(), "Test connection must be disconnected");
-            }
-            ChargingModuleProvider.returnItem(fixture.menu());
-            ChargingModuleProvider.returnItem(fixture.menu());
-            helper.assertTrue(slot.getItem().isEmpty() && droppedTools(helper, area) - before == 1
-                            && fixture.player().getInventory().countItem(AEItems.CHARGED_STAFF.get()) == 0,
-                    "Cleanup drops exactly once for full inventory/death/disconnect mode " + mode);
-        }
-        helper.succeed();
-    }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void menusOwnIndependentTransientChargingSlots(GameTestHelper helper) {
-        var first = TestTerminals.create(helper);
-        var second = TestTerminals.create(helper);
-        TestTerminals.install(first, ModItems.CHARGING_MODULE.get());
-        TestTerminals.install(second, ModItems.CHARGING_MODULE.get());
-        slot(first.menu()).setByPlayer(AEItems.CHARGED_STAFF.stack());
-        helper.assertTrue(slot(second.menu()).getItem().isEmpty(), "A second viewer owns a separate slot");
-        first.menu().removed(first.player());
-        helper.assertTrue(first.player().getInventory().countItem(AEItems.CHARGED_STAFF.get()) == 1
-                        && second.player().getInventory().countItem(AEItems.CHARGED_STAFF.get()) == 0,
-                "Closing only returns the owning viewer's item");
-        helper.succeed();
-    }
 
     private record Powered(ServerPlayer player, MEStorageMenu menu, GridHost host, IEnergyService energy) {
         Slot slot() { return ChargingModuleGameTests.slot(menu); }

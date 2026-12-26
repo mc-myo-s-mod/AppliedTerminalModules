@@ -77,6 +77,35 @@ public final class ModuleDataGenerators {
                     .requires(AEItems.CALCULATION_PROCESSOR)
                     .unlockedBy("has_advanced_card", has(AEItems.ADVANCED_CARD))
                     .save(output.withConditions(new ModLoadedCondition("accessories")), id("accessories_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.RESTOCK_MODULE.get())
+                    .requires(AEItems.ADVANCED_CARD).requires(Items.HOPPER)
+                    .requires(AEItems.CALCULATION_PROCESSOR)
+                    .unlockedBy("has_advanced_card", has(AEItems.ADVANCED_CARD))
+                    .save(output, id("restock_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.LOOM_MODULE.get())
+                    .requires(AEItems.BASIC_CARD).requires(Items.LOOM)
+                    .unlockedBy("has_basic_card", has(AEItems.BASIC_CARD))
+                    .save(output, id("loom_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.CARTOGRAPHY_MODULE.get())
+                    .requires(AEItems.BASIC_CARD).requires(Items.CARTOGRAPHY_TABLE)
+                    .unlockedBy("has_basic_card", has(AEItems.BASIC_CARD))
+                    .save(output, id("cartography_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.ENDER_CHEST_MODULE.get())
+                    .requires(AEItems.ADVANCED_CARD).requires(Items.ENDER_CHEST)
+                    .unlockedBy("has_advanced_card", has(AEItems.ADVANCED_CARD))
+                    .save(output, id("ender_chest_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.ENDER_CHESTS_MODULE.get())
+                    .requires(ModItems.ENDER_CHEST_MODULE.get()).requires(AEItems.LOGIC_PROCESSOR)
+                    .unlockedBy("has_ender_chest_module", has(ModItems.ENDER_CHEST_MODULE.get()))
+                    .save(output.withConditions(new ModLoadedCondition("enderchests")), id("ender_chests_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.ENDER_STORAGE_MODULE.get())
+                    .requires(ModItems.ENDER_CHEST_MODULE.get()).requires(AEItems.CALCULATION_PROCESSOR)
+                    .unlockedBy("has_ender_chest_module", has(ModItems.ENDER_CHEST_MODULE.get()))
+                    .save(output.withConditions(new ModLoadedCondition("enderstorage")), id("ender_storage_module"));
+            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.DIM_STORAGE_MODULE.get())
+                    .requires(ModItems.ENDER_CHEST_MODULE.get()).requires(AEItems.ENGINEERING_PROCESSOR)
+                    .unlockedBy("has_ender_chest_module", has(ModItems.ENDER_CHEST_MODULE.get()))
+                    .save(output.withConditions(new ModLoadedCondition("dimstorage")), id("dim_storage_module"));
         }
 
         private static ResourceLocation id(String path) {

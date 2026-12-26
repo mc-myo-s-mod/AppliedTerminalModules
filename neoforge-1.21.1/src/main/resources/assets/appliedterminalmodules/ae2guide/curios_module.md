@@ -22,7 +22,7 @@ When available, install the card in a [Myotus terminal card slot](index.md) to a
 
 Use the slots to equip or remove accessories. Curios decides which items each slot accepts and whether an equipped item may be removed.
 
-The panel shows up to **five slots at a time**. With more slots, scroll the mouse wheel over the panel or use its scrollbar to reach the rest. If there are no visible Curios slots, the panel has no equipment slots to show.
+The panel shows **up to ten slots** in two rows of five. Use the mouse wheel or the scrollbar to move one row at a time. The panel stays empty if Curios provides no visible slots.
 
 Removing the module card or closing the terminal leaves your accessories equipped in Curios. To unequip an accessory, take it out of its equipment slot while the module is installed.
 

@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "me.myogoo.appliedterminalmodules.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["ModuleOutputPickAllMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

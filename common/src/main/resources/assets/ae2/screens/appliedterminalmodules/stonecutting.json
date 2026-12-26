@@ -1,0 +1,21 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/stonecutting.png", "textureWidth": 126, "textureHeight": 108, "srcRect": [0, 0, 126, 108] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/stonecutting_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 126, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 90, "height": 16 },
+    "grid": { "left": 9, "top": 53, "width": 108, "height": 36 },
+    "previous": { "left": 9, "top": 91, "width": 24, "height": 14 },
+    "page": { "left": 36, "top": 91, "width": 54, "height": 14 },
+    "next": { "left": 93, "top": 91, "width": 24, "height": 14 },
+    "arrow": { "left": 50, "top": 26, "width": 23, "height": 16 }
+  },
+  "slots": {
+    "0": { "left": 23, "top": 26 },
+    "1": { "left": 87, "top": 26 }
+  }
+}

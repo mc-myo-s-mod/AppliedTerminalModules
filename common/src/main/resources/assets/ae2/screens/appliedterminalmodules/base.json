@@ -1,0 +1,26 @@
+{
+  "includes": ["../common/palette.json", "slots.json"],
+  "images": {
+    "hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [46, 0, 18, 18] },
+    "selected": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [66, 0, 18, 18] },
+    "invalid": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [86, 0, 16, 16] },
+    "rename": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 26, 110, 18] },
+    "fill": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 26, 110, 18] },
+    "plus": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [112, 26, 42, 18] },
+    "minus": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [156, 26, 42, 18] },
+    "previous": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [200, 26, 24, 14] },
+    "next": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [226, 26, 24, 14] },
+    "rename_hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 46, 110, 18] },
+    "fill_hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 46, 110, 18] },
+    "plus_hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [112, 46, 42, 18] },
+    "minus_hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [156, 46, 42, 18] },
+    "previous_hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [200, 46, 24, 14] },
+    "next_hover": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [226, 46, 24, 14] },
+    "rename_disabled": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 66, 110, 18] },
+    "fill_disabled": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 66, 110, 18] },
+    "plus_disabled": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [112, 66, 42, 18] },
+    "minus_disabled": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [156, 66, 42, 18] },
+    "previous_disabled": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [200, 66, 24, 14] },
+    "next_disabled": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [226, 66, 24, 14] }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dimstorage"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "appliedterminalmodules:ender_chest_module",
+    "ae2:engineering_processor"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:dim_storage_module"
+  }
+}

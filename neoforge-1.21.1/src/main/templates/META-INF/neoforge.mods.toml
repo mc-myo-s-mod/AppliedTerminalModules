@@ -2,9 +2,6 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="${mod_license}"
 
-[[mixins]]
-config="appliedterminalmodules.mixins.json"
-
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
@@ -36,7 +33,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="myotus"
 type="required"
-versionRange="[19.2.1-SNAPSHOT,20)"
+versionRange="[${myotus_version},20)"
 ordering="AFTER"
 side="BOTH"
 
@@ -74,3 +71,24 @@ type="optional"
 versionRange="[1.1.22,2)"
 ordering="AFTER"
 side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="enderstorage"
+type="optional"
+versionRange="[2.13.0.191,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="dimstorage"
+type="optional"
+versionRange="[9.1.1,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="enderchests"
+type="optional"
+versionRange="[1.21.1-1.0,)"
+ordering="AFTER"
+side="BOTH"

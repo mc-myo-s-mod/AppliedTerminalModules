@@ -1,0 +1,31 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "accessories"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "category": "misc",
+        "ingredients": [
+          {
+            "item": "ae2:advanced_card"
+          },
+          {
+            "item": "minecraft:ender_pearl"
+          },
+          {
+            "item": "ae2:calculation_processor"
+          }
+        ],
+        "result": {
+          "item": "appliedterminalmodules:accessories_module"
+        }
+      }
+    }
+  ]
+}

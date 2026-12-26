@@ -3,26 +3,35 @@ package me.myogoo.appliedterminalmodules.verification;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 import com.mojang.logging.LogUtils;
 import guideme.Guides;
+import guideme.GuidesCommon;
 import guideme.PageAnchor;
 import guideme.color.SymbolicColor;
 import guideme.document.block.LytVisitor;
 import guideme.document.flow.LytFlowContent;
 import guideme.indices.ItemIndex;
 import guideme.indices.CategoryIndex;
-import guideme.internal.screen.GuideScreen;
+import guideme.ui.GuideUiHost;
 import me.myogoo.appliedterminalmodules.AppliedTerminalModules;
+import me.myogoo.appliedterminalmodules.client.ModulePanelStyle;
 import me.myogoo.appliedterminalmodules.gametest.ViewerSmoke;
 import me.myogoo.appliedterminalmodules.gametest.PanelSmoke;
 import me.myogoo.appliedterminalmodules.gametest.WorkstationPanelSmoke;
+import me.myogoo.appliedterminalmodules.gametest.RestockPanelSmoke;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -34,17 +43,24 @@ public final class ClientSmoke {
     private static final String[] LANGUAGES = {"en_us", "ko_kr"};
     private static final String[] PAGES = {"index", "equipment_module", "crafting_module", "curios_module",
             "stonecutting_module", "anvil_module", "charging_module", "smithing_module", "grindstone_module",
-            "accessories_module"};
+            "accessories_module", "restock_module", "loom_module", "cartography_module",
+            "ender_chest_module", "ender_chests_module", "ender_storage_module", "dim_storage_module"};
     private static boolean started;
+    private static CardPreview cardPreview;
+    private static Screen previousScreen;
+    private static boolean cardsChecked;
     private static boolean viewerChecked;
     private static boolean panelsChecked;
     private static boolean workstationsChecked;
+    private static boolean restockChecked;
     private static int ticks, languageIndex, pageIndex, pageTicks;
     private static CompletableFuture<Void> reload;
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         if (!Boolean.getBoolean("appliedterminalmodules.clientSmoke")) return;
+        // Minecraft can finish another tick after stop() has been requested.
+        if (languageIndex >= LANGUAGES.length) return;
         var client = Minecraft.getInstance();
         if (++ticks > 3600) throw new IllegalStateException("ATM client smoke timed out");
         if (!started) {
@@ -57,10 +73,11 @@ public final class ClientSmoke {
             return;
         }
         if (client.level == null || client.player == null || client.getOverlay() != null) return;
+        if (!cardsChecked && !captureCards(client)) return;
         if (!viewerChecked) {
             viewerChecked = ViewerSmoke.check();
             if (!viewerChecked) {
-                if (ticks % 100 == 0) LogUtils.getLogger().info("ATM smoke waiting for JEI runtime");
+                if (ticks % 100 == 0) LogUtils.getLogger().info("ATM smoke waiting for recipe viewer runtime");
                 return;
             }
         }
@@ -72,6 +89,10 @@ public final class ClientSmoke {
             workstationsChecked = WorkstationPanelSmoke.tick();
             if (!workstationsChecked) return;
         }
+        if (!restockChecked) {
+            restockChecked = RestockPanelSmoke.tick();
+            if (!restockChecked) return;
+        }
         if (reload == null && pageTicks == 0 && pageIndex == 0) {
             client.getLanguageManager().setSelected(LANGUAGES[languageIndex]);
             reload = client.reloadResourcePacks();
@@ -81,6 +102,7 @@ public final class ClientSmoke {
         if (reload != null) {
             if (!reload.isDone()) return;
             reload.join();
+            checkChestTitles(client);
             reload = null;
             pageTicks = 0;
         }
@@ -105,7 +127,7 @@ public final class ClientSmoke {
                 if (category.children().stream().anyMatch(node -> !text.contains(node.title()))) {
                     throw new IllegalStateException("AE2 module category links did not render");
                 }
-                LogUtils.getLogger().info("ATM AE2 CATEGORY PASS: {} / root category and nine indexed module links", LANGUAGES[languageIndex]);
+                LogUtils.getLogger().info("ATM AE2 CATEGORY PASS: {} / root category and {} indexed module links", LANGUAGES[languageIndex], PAGES.length - 1);
             }
             if (pageIndex > 0) {
                 var entry = guide.getIndex(ItemIndex.class).get(
@@ -131,9 +153,11 @@ public final class ClientSmoke {
                     return Result.CONTINUE;
                 }
             });
-            client.setScreen(GuideScreen.openNew(guide, PageAnchor.page(id)));
+            GuidesCommon.openGuide(client.player, guide.getId(), PageAnchor.page(id));
         }
-        if (!(client.screen instanceof GuideScreen)) throw new IllegalStateException("Guide screen did not open");
+        if (!(client.screen instanceof GuideUiHost host) || host.getGuide() != guide) {
+            throw new IllegalStateException("Expected the AE2 guide screen for " + id);
+        }
         if (pageTicks < 12) return;
         try (var screenshot = Screenshot.takeScreenshot(client.getMainRenderTarget())) {
             var viewer = System.getProperty("appliedterminalmodules.recipeViewer", "none");
@@ -149,7 +173,98 @@ public final class ClientSmoke {
         if (++pageIndex < PAGES.length) return;
         pageIndex = 0;
         if (++languageIndex < LANGUAGES.length) return;
-        LogUtils.getLogger().info("ATM CLIENT SMOKE PASS: twenty guide pages rendered with recipes and card item indices");
+        LogUtils.getLogger().info("ATM CLIENT SMOKE PASS: {} guide pages rendered with recipes and card item indices", LANGUAGES.length * PAGES.length);
         client.stop();
+    }
+
+    private static void checkChestTitles(Minecraft client) {
+        for (String name : List.of("ender_chest", "ender_chests", "ender_storage", "dim_storage")) {
+            for (String suffix : List.of("", "_narrow", "_compact")) {
+                String key = name + (suffix.equals("_compact") ? suffix : "");
+                int width = client.font.width(Component.translatable("gui.appliedterminalmodules." + key));
+                var style = ModulePanelStyle.load(name + suffix);
+                if (width > style.width("title") || style.x("title") + width > style.x("address")
+                        || style.x("badge") + style.width("badge") > style.x("title")) {
+                    throw new IllegalStateException("Chest title overlaps or clips: " + name + suffix
+                            + " / " + LANGUAGES[languageIndex] + " / " + width + "px");
+                }
+            }
+        }
+        LogUtils.getLogger().info("ATM CHEST TITLES PASS: {} / 4 cards in three layouts", LANGUAGES[languageIndex]);
+    }
+
+    private static boolean captureCards(Minecraft client) {
+        if (cardPreview == null) {
+            List<Card> cards = Arrays.stream(PAGES).skip(1).map(id -> {
+                String name = id.substring(0, id.length() - "_module".length());
+                var style = ModulePanelStyle.load(name);
+                if (style.width() <= 0 || style.height() <= 0
+                        || style.dragHeight() <= 0 || style.dragHeight() >= style.height()) {
+                    throw new IllegalStateException("Invalid module panel style: " + name);
+                }
+                var key = ResourceLocation.fromNamespaceAndPath(AppliedTerminalModules.MOD_ID, id);
+                return new Card(name, new ItemStack(BuiltInRegistries.ITEM.getOptional(key).orElseThrow()));
+            }).toList();
+            LogUtils.getLogger().info("ATM PANEL STYLE PASS: loaded {} module styles", cards.size());
+            previousScreen = client.screen;
+            cardPreview = new CardPreview(cards);
+            client.setScreen(cardPreview);
+            return false;
+        }
+        // Client tick catch-up can run multiple ticks before the first frame.
+        if (!cardPreview.rendered) return false;
+        try (var image = Screenshot.takeScreenshot(client.getMainRenderTarget())) {
+            var viewer = System.getProperty("appliedterminalmodules.recipeViewer", "none");
+            Path path = Path.of("../build/reports/client-smoke", viewer, "module-items.png");
+            Files.createDirectories(path.getParent());
+            image.writeToFile(path);
+        } catch (Exception error) {
+            throw new IllegalStateException("Cannot save module item smoke screenshot", error);
+        } finally {
+            client.setScreen(previousScreen);
+        }
+        cardsChecked = true;
+        return true;
+    }
+
+    private record Card(String label, ItemStack stack) {}
+
+    private static final class CardPreview extends Screen {
+        private static final int COLUMNS = 4;
+        private final List<Card> cards;
+        private boolean rendered;
+
+        private CardPreview(List<Card> cards) {
+            super(Component.literal("Applied Terminal Modules"));
+            this.cards = cards;
+        }
+
+        @Override
+        public boolean isPauseScreen() {
+            return false;
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            graphics.fill(0, 0, width, height, 0xff20242b);
+            graphics.drawCenteredString(font, getTitle(), width / 2, 10, 0xffffffff);
+            int rows = (cards.size() + COLUMNS - 1) / COLUMNS;
+            int cellWidth = width / COLUMNS;
+            int cellHeight = (height - 24) / rows;
+            int scale = Math.clamp(Math.min((cellWidth - 8) / 16, (cellHeight - 16) / 16), 1, 6);
+            int iconSize = 16 * scale;
+            for (int i = 0; i < cards.size(); i++) {
+                var card = cards.get(i);
+                int x = i % COLUMNS * cellWidth + cellWidth / 2;
+                int y = 24 + i / COLUMNS * cellHeight + (cellHeight - iconSize - 12) / 2;
+                graphics.pose().pushPose();
+                graphics.pose().translate(x - iconSize / 2, y, 0);
+                graphics.pose().scale(scale, scale, 1);
+                graphics.renderItem(card.stack(), 0, 0);
+                graphics.pose().popPose();
+                graphics.drawCenteredString(font, card.label(), x, y + iconSize + 3, 0xffe5e7eb);
+            }
+            rendered = true;
+        }
     }
 }

@@ -19,7 +19,7 @@ public final class WorkstationPackets {
     private WorkstationPackets() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
         registrar.playToServer(SelectRecipe.TYPE, SelectRecipe.CODEC, (packet, context) -> {
             var menu = validMenu(context.player(), packet.containerId());
             if (menu != null) WorkstationModuleProvider.selectRecipe(menu, packet.recipeId());
@@ -28,10 +28,15 @@ public final class WorkstationPackets {
             var menu = validMenu(context.player(), packet.containerId());
             if (menu != null) WorkstationModuleProvider.rename(menu, packet.name());
         });
+        registrar.playToServer(SelectPattern.TYPE, SelectPattern.CODEC, (packet, context) -> {
+            var menu = validMenu(context.player(), packet.containerId());
+            if (menu != null) WorkstationModuleProvider.selectPattern(menu, packet.patternId());
+        });
         registrar.playToClient(State.TYPE, State.CODEC, (packet, context) -> {
             if (context.player().containerMenu instanceof MEStorageMenu menu
                     && menu.containerId == packet.containerId()) {
-                WorkstationModuleProvider.applyClientState(menu, packet.selectedRecipe().orElse(null), packet.anvilCost());
+                WorkstationModuleProvider.applyClientState(menu, packet.selectedRecipe().orElse(null), packet.anvilCost(),
+                        packet.selectedPattern().orElse(null));
             }
         });
     }
@@ -47,7 +52,7 @@ public final class WorkstationPackets {
         if (menu.getPlayer() instanceof ServerPlayer player && player.containerMenu == menu) {
             PacketDistributor.sendToPlayer(player, new State(menu.containerId,
                     Optional.ofNullable(WorkstationModuleProvider.selectedRecipe(menu)),
-                    WorkstationModuleProvider.anvilCost(menu)));
+                    WorkstationModuleProvider.anvilCost(menu), Optional.ofNullable(WorkstationModuleProvider.selectedPattern(menu))));
         }
     }
 
@@ -70,12 +75,22 @@ public final class WorkstationPackets {
         @Override public Type<Rename> type() { return TYPE; }
     }
 
-    public record State(int containerId, Optional<ResourceLocation> selectedRecipe, int anvilCost)
+    public record SelectPattern(int containerId, ResourceLocation patternId) implements CustomPacketPayload {
+        public static final Type<SelectPattern> TYPE = id("select_loom_pattern");
+        public static final StreamCodec<RegistryFriendlyByteBuf, SelectPattern> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SelectPattern::containerId, ResourceLocation.STREAM_CODEC,
+                SelectPattern::patternId, SelectPattern::new);
+        @Override public Type<SelectPattern> type() { return TYPE; }
+    }
+
+    public record State(int containerId, Optional<ResourceLocation> selectedRecipe, int anvilCost,
+            Optional<ResourceLocation> selectedPattern)
             implements CustomPacketPayload {
         public static final Type<State> TYPE = id("workstation_state");
         public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, State::containerId, ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC),
-                State::selectedRecipe, ByteBufCodecs.VAR_INT, State::anvilCost, State::new);
+                State::selectedRecipe, ByteBufCodecs.VAR_INT, State::anvilCost,
+                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), State::selectedPattern, State::new);
         @Override public Type<State> type() { return TYPE; }
     }
 }

@@ -1,0 +1,20 @@
+{
+  "images": {
+    "dye_0": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [0, 0, 6, 6]},
+    "dye_1": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [6, 0, 6, 6]},
+    "dye_2": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [12, 0, 6, 6]},
+    "dye_3": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [18, 0, 6, 6]},
+    "dye_4": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [24, 0, 6, 6]},
+    "dye_5": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [30, 0, 6, 6]},
+    "dye_6": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [36, 0, 6, 6]},
+    "dye_7": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [42, 0, 6, 6]},
+    "dye_8": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [48, 0, 6, 6]},
+    "dye_9": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [54, 0, 6, 6]},
+    "dye_10": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [60, 0, 6, 6]},
+    "dye_11": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [66, 0, 6, 6]},
+    "dye_12": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [72, 0, 6, 6]},
+    "dye_13": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [78, 0, 6, 6]},
+    "dye_14": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [84, 0, 6, 6]},
+    "dye_15": {"texture": "appliedterminalmodules:textures/gui/chest_colours.png", "textureWidth": 96, "textureHeight": 6, "srcRect": [90, 0, 6, 6]}
+  }
+}

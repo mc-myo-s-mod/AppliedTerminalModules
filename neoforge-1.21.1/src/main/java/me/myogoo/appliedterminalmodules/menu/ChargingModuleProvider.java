@@ -1,6 +1,8 @@
 package me.myogoo.appliedterminalmodules.menu;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
@@ -15,21 +17,23 @@ import me.myogoo.myotus.api.MyotusAPI;
 import me.myogoo.myotus.api.terminal.ITerminalModuleProvider;
 import me.myogoo.myotus.api.terminal.TerminalModuleSlot;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleContainer;
+import me.myogoo.myotus.api.terminal.TerminalModuleContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
-/** A single transient tool slot per viewer; only the connected ME grid supplies energy. */
+/** A card-backed tool slot; only the connected ME grid supplies energy. */
 public final class ChargingModuleProvider implements ITerminalModuleProvider {
     // The AE2 charger replenishes up to 800 AE from its grid per work call.
     private static final double MAX_AE_PER_TICK = 800;
+    private static final Map<TerminalModuleContainer, Long> LAST_CHARGE_TICK = new WeakHashMap<>();
 
     @Override
     public List<? extends Slot> createSlots(MEStorageMenu menu) {
-        return List.of(new Slot(new SimpleContainer(1), 0, -10000, -10000) {
+        var storage = MyotusAPI.terminalModules().getOrCreateContainer(menu, ModItems.CHARGING_MODULE.get(), 1);
+        return List.of(new Slot(storage, 0, -10000, -10000) {
             @Override
-            public boolean mayPlace(ItemStack stack) { return isChargeable(stack); }
+            public boolean mayPlace(ItemStack stack) { return storage.canPlaceItem(0, stack) && isChargeable(stack); }
 
             @Override
             public int getMaxStackSize() { return 1; }
@@ -48,6 +52,9 @@ public final class ChargingModuleProvider implements ITerminalModuleProvider {
         if (node == null || !node.isActive()) return;
         ItemStack stack = slot.getItem();
         if (!isChargeable(stack)) return;
+        var storage = (TerminalModuleContainer) slot.getDelegate().container;
+        long gameTime = menu.getPlayer().level().getGameTime();
+        if (Long.valueOf(gameTime).equals(LAST_CHARGE_TICK.put(storage, gameTime))) return;
         var energy = node.getGrid().getEnergyService();
         if (stack.getItem() instanceof IAEItemPowerStorage power) {
             chargeAE(stack, power, energy);
@@ -55,20 +62,6 @@ public final class ChargingModuleProvider implements ITerminalModuleProvider {
             chargeFE(stack, energy);
         }
         slot.setChanged();
-    }
-
-    /** Removal/close returns the owned stack once, including full inventories and dead/disconnected players. */
-    public static void returnItem(MEStorageMenu menu) {
-        if (menu.isClientSide()) return;
-        var slot = slot(menu);
-        if (slot == null) return;
-        var nativeSlot = slot.getDelegate();
-        ItemStack stack = nativeSlot.container.removeItemNoUpdate(nativeSlot.getContainerSlot());
-        if (stack.isEmpty()) return;
-        var player = (ServerPlayer) menu.getPlayer();
-        if (!player.isAlive() || player.hasDisconnected()) player.drop(stack, false);
-        else menu.getPlayerInventory().placeItemBackInInventory(stack);
-        nativeSlot.setChanged();
     }
 
     private static TerminalModuleSlot slot(MEStorageMenu menu) {

@@ -1,0 +1,9 @@
+{
+  "images": {
+    "slot": { "texture": "ae2:textures/guis/crafting.png", "textureWidth": 256, "textureHeight": 256, "srcRect": [7, 17, 18, 18] },
+    "input": { "texture": "ae2:textures/guis/pattern_modes.png", "textureWidth": 256, "textureHeight": 256, "srcRect": [228, 94, 18, 18] },
+    "result": { "texture": "ae2:textures/guis/crafting.png", "textureWidth": 256, "textureHeight": 256, "srcRect": [130, 107, 24, 24] },
+    "matrix": { "texture": "ae2:textures/guis/crafting.png", "textureWidth": 256, "textureHeight": 256, "srcRect": [25, 92, 54, 54] },
+    "arrow": { "texture": "ae2:textures/guis/pattern_modes.png", "textureWidth": 256, "textureHeight": 256, "srcRect": [73, 95, 23, 16] }
+  }
+}

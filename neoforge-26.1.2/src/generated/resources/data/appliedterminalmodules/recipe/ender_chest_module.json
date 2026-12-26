@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:advanced_card",
+    "minecraft:ender_chest"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:ender_chest_module"
+  }
+}

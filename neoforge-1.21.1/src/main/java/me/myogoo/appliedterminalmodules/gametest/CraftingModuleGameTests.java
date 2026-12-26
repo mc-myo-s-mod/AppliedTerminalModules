@@ -17,8 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 
 @GameTestHolder(AppliedTerminalModules.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -119,82 +117,39 @@ public final class CraftingModuleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void cardRemovalReturnsInputsAndRejectsStaleClicks(GameTestHelper helper) {
-        var player = TestTerminals.player(helper);
-        var menu = TestTerminals.menu(helper, player);
-        TestTerminals.install(menu, ModItems.CRAFTING_MODULE.get());
-        TestTerminals.broadcast(helper, menu);
-        var slots = slots(menu);
-        slots.getFirst().setByPlayer(new ItemStack(Items.OAK_LOG, 3));
-        TestTerminals.cardSlot(menu).set(ItemStack.EMPTY);
-        menu.clicked(slots.getLast().index, 0, ClickType.PICKUP, player);
-        helper.assertTrue(menu.getCarried().isEmpty(), "Removal must block stale result clicks immediately");
-        TestTerminals.broadcast(helper, menu);
-        helper.assertTrue(player.getInventory().countItem(Items.OAK_LOG) == 3
-                        && slots.stream().allMatch(slot -> slot.getItem().isEmpty()),
-                "The removal lifecycle must return each input exactly once and clear the preview");
-        CraftingModuleProvider.returnIngredients(menu);
-        helper.assertTrue(player.getInventory().countItem(Items.OAK_LOG) == 3, "Repeated cleanup must be harmless");
-        helper.succeed();
-    }
 
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void closingReturnsInputsAndMenusOwnIndependentGrids(GameTestHelper helper) {
-        var player = TestTerminals.player(helper);
-        var menu = TestTerminals.menu(helper, player);
-        TestTerminals.install(menu, ModItems.CRAFTING_MODULE.get());
-        var slots = slots(menu);
-        slots.getFirst().setByPlayer(new ItemStack(Items.OAK_LOG, 3));
-        var other = TestTerminals.player(helper);
-        var otherMenu = TestTerminals.menu(helper, other);
-        TestTerminals.install(otherMenu, ModItems.CRAFTING_MODULE.get());
-        helper.assertTrue(slots(otherMenu).stream().allMatch(slot -> slot.getItem().isEmpty()),
-                "A second viewer must have an independent crafting grid");
-        menu.removed(player);
-        menu.removed(player);
-        helper.assertTrue(player.getInventory().countItem(Items.OAK_LOG) == 3
-                        && slots.stream().allMatch(slot -> slot.getItem().isEmpty())
-                        && other.getInventory().countItem(Items.OAK_LOG) == 0,
-                "Closing returns ingredients once to their owner and never returns a preview as an item");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void removalAndImmediateCloseReturnsInputsWithoutAFirstTick(GameTestHelper helper) {
+    public static void craftingIngredientsPersistAcrossCloseAndReopen(GameTestHelper helper) {
         var fixture = TestTerminals.create(helper);
         TestTerminals.install(fixture, ModItems.CRAFTING_MODULE.get());
-        var slots = slots(fixture.menu());
-        slots.getFirst().setByPlayer(new ItemStack(Items.OAK_LOG, 3));
-        TestTerminals.remove(fixture);
+        slots(fixture.menu()).getFirst().setByPlayer(new ItemStack(Items.OAK_LOG, 3));
+        ItemStack card = TestTerminals.cardSlot(fixture.menu()).getItem().copy();
         fixture.menu().removed(fixture.player());
-        NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(fixture.player(), fixture.menu()));
-        NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(fixture.player(), fixture.menu()));
-        helper.assertTrue(fixture.player().getInventory().countItem(Items.OAK_LOG) == 3
-                        && slots.stream().allMatch(slot -> slot.getItem().isEmpty()),
-                "Close-event fallback returns ingredients once even after removal before the first broadcast");
+        var reopened = TestTerminals.menu(helper, fixture.player());
+        TestTerminals.cardSlot(reopened).set(card);
+        helper.assertTrue(slots(reopened).getFirst().getItem().getCount() == 3
+                        && fixture.player().getInventory().countItem(Items.OAK_LOG) == 0,
+                "Crafting ingredients stay on the card across close and reopen");
         helper.succeed();
     }
 
+
+
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void deadPlayerCleanupDropsInputsInsteadOfRestoringDeadInventory(GameTestHelper helper) {
+    public static void removedCardRejectsStaleCraftingClicks(GameTestHelper helper) {
         var fixture = TestTerminals.create(helper);
-        var position = helper.absolutePos(BlockPos.ZERO);
-        fixture.player().setPos(position.getX() + 0.5, position.getY() + 1, position.getZ() + 0.5);
         TestTerminals.install(fixture, ModItems.CRAFTING_MODULE.get());
         var slots = slots(fixture.menu());
         slots.getFirst().setByPlayer(new ItemStack(Items.OAK_LOG, 3));
-        var area = fixture.player().getBoundingBox().inflate(3);
-        int before = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).stream()
-                .filter(entity -> entity.getItem().is(Items.OAK_LOG)).mapToInt(entity -> entity.getItem().getCount()).sum();
-        fixture.player().setHealth(0);
-        CraftingModuleProvider.returnIngredients(fixture.menu());
-        CraftingModuleProvider.returnIngredients(fixture.menu());
-        int after = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).stream()
-                .filter(entity -> entity.getItem().is(Items.OAK_LOG)).mapToInt(entity -> entity.getItem().getCount()).sum();
-        helper.assertTrue(after - before == 3 && fixture.player().getInventory().countItem(Items.OAK_LOG) == 0
-                        && slots.stream().allMatch(slot -> slot.getItem().isEmpty()),
-                "Death cleanup drops inputs once instead of returning them to an inventory that respawn will discard");
+        ItemStack card = TestTerminals.cardSlot(fixture.menu()).getItem().copy();
+        TestTerminals.remove(fixture);
+        fixture.menu().clicked(slots.getLast().index, 0, ClickType.PICKUP, fixture.player());
+        helper.assertTrue(fixture.menu().getCarried().isEmpty(), "Removed card rejects stale result clicks");
+        fixture.menu().removed(fixture.player());
+        var reopened = TestTerminals.menu(helper, fixture.player());
+        TestTerminals.cardSlot(reopened).set(card);
+        helper.assertTrue(slots(reopened).getFirst().getItem().getCount() == 3,
+                "Removed card retains its ingredients");
         helper.succeed();
     }
 

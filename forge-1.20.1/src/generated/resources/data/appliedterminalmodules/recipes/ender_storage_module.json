@@ -1,0 +1,28 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "enderstorage"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "category": "misc",
+        "ingredients": [
+          {
+            "item": "appliedterminalmodules:ender_chest_module"
+          },
+          {
+            "item": "ae2:calculation_processor"
+          }
+        ],
+        "result": {
+          "item": "appliedterminalmodules:ender_storage_module"
+        }
+      }
+    }
+  ]
+}

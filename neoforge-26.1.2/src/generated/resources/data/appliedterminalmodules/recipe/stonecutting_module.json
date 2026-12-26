@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:basic_card",
+    "minecraft:stonecutter"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:stonecutting_module"
+  }
+}

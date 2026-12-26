@@ -1,0 +1,15 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/charging.png", "textureWidth": 110, "textureHeight": 52, "srcRect": [0, 0, 110, 52] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/charging_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 110, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 74, "height": 16 }
+  },
+  "slots": {
+    "0": { "left": 47, "top": 27 }
+  }
+}

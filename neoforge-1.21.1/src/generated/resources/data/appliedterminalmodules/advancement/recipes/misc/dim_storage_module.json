@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dimstorage"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ender_chest_module": {
+      "conditions": {
+        "items": [
+          {
+            "items": "appliedterminalmodules:ender_chest_module"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "appliedterminalmodules:dim_storage_module"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ender_chest_module"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "appliedterminalmodules:dim_storage_module"
+    ]
+  }
+}

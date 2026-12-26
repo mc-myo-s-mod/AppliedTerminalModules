@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "appliedterminalmodules:item/ender_chest_module"
+  }
+}

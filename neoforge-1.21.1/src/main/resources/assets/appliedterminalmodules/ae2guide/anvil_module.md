@@ -20,7 +20,7 @@ Install this card in a [Myotus terminal card slot](index.md) to use an anvil fro
 
 Combine or repair items using normal anvil rules. Press **Rename** to edit the first item's name, then confirm or cancel to return to the terminal. The displayed level cost is paid when you take the result. Insufficient experience, incompatible enchantments and the survival level limit follow vanilla rules. The module has no anvil block to damage.
 
-If you remove the module card or close the terminal, the remaining inputs are returned to your player inventory; items that do not fit are dropped.
+Unused inputs stay on the card when you close the terminal or remove the card. Reinstall it to continue.
 
 ## Recipe
 

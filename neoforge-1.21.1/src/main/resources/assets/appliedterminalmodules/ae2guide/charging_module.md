@@ -20,7 +20,7 @@ Install this card in a [Myotus terminal card slot](index.md) to charge compatibl
 
 The module draws energy from the ME network and charges items that support AE2 or Forge Energy (FE) charging. Insert a compatible item in the charging slot while the terminal is connected to an available ME energy supply. Charging speed and power use depend on the item and network conditions.
 
-Removing the card or closing the terminal returns the charging item to your inventory. Overflow is dropped.
+The item stays on the card when you close the terminal or remove the card. Take it out of the charging slot to use it.
 
 ## Recipe
 

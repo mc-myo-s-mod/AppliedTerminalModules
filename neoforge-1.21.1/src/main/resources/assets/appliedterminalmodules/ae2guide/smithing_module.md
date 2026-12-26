@@ -20,9 +20,11 @@ Install this card in a [Myotus terminal card slot](index.md) to use a smithing t
 
 Place the template, base item and addition in their matching slots. Available upgrades and trims follow the world's smithing recipes. Smithing templates are consumed according to the normal recipe rules.
 
-In JEI or EMI, use **Alt + the recipe transfer button** to fill this module with one recipe set. Inputs come from ME storage first, then your inventory. Take the result yourself to consume the inputs. The module must be installed and visible.
+With the module installed and its panel visible, press **+ / Fill** in JEI or EMI when transfer is available for the recipe. If the recipe has a built-in transfer target, use **Alt + the transfer button** to select the module.
 
-If you remove the module card or close the terminal, the remaining inputs are returned to your player inventory; items that do not fit are dropped.
+Module transfer fills one set by default and can move available ingredients when some are missing. Hold **Shift** to fill up to the available stock and input slot limits. Hold **Shift + Alt** when you need to choose the module as well. A non-stackable input such as a sword is limited to one item in its slot. Matching inputs already in place are kept. The module checks ME storage first, then your inventory. Take the result yourself.
+
+Unused inputs stay on the card when you close the terminal or remove the card. Reinstall it to continue.
 
 ## Recipe
 

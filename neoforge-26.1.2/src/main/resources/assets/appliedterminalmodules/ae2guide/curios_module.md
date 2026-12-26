@@ -1,0 +1,33 @@
+---
+navigation:
+  parent: index.md
+  title: Curios Module
+  icon: appliedterminalmodules:curios_module
+  position: 30
+categories:
+  - applied terminal modules
+item_ids:
+  - appliedterminalmodules:curios_module
+---
+
+# Curios Module
+
+<ItemImage id="appliedterminalmodules:curios_module" scale={3} />
+
+This module requires **Curios**. The Curios card and its recipe are hidden when `accessories_compat_layer` is installed.
+
+## Access your accessories
+
+When available, install the card in a [Myotus terminal card slot](index.md) to access your player's visible Curios equipment slots from the terminal. The available slot types and their number come from your Curios setup and the other mods in your pack; the module does not add accessory slots.
+
+Use the slots to equip or remove accessories. Curios decides which items each slot accepts and whether an equipped item may be removed.
+
+The panel shows **up to ten slots** in two rows of five. Use the mouse wheel or the scrollbar to move one row at a time. The panel stays empty if Curios provides no visible slots.
+
+Removing the module card or closing the terminal leaves your accessories equipped in Curios. To unequip an accessory, take it out of its equipment slot while the module is installed.
+
+## Recipe
+
+With Curios installed and `accessories_compat_layer` absent, the shapeless recipe uses an AE2 Advanced Card, an Ender Pearl and an AE2 Logic Processor.
+
+<Recipe id="appliedterminalmodules:curios_module" fallbackText="This recipe is available only when Curios is installed, the Accessories Curios bridge is absent, and the recipe is enabled in this pack." />

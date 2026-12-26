@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "ae2:item/basic_card",
-    "layer1": "minecraft:block/smithing_table_front"
+    "layer0": "appliedterminalmodules:item/smithing_module"
   }
 }

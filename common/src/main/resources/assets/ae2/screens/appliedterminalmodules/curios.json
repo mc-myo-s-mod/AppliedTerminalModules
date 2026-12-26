@@ -1,0 +1,14 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/curios.png", "textureWidth": 116, "textureHeight": 64, "srcRect": [0, 0, 116, 64] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/curios_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 116, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 80, "height": 16 },
+    "grid": { "left": 8, "top": 23, "width": 90, "height": 36 },
+    "scroll": { "left": 101, "top": 24, "width": 7, "height": 34 }
+  }
+}

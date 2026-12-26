@@ -24,23 +24,23 @@ Results are taken as a complete recipe batch. Shift-click crafts one batch only 
 
 ## JEI and EMI recipe transfer
 
-With a normal **shaped or shapeless crafting recipe that fits within 3×3** open in JEI or EMI, use its **+ / fill** recipe transfer button to move ingredients into the installed crafting module's grid. Special recipes and recipes larger than 3×3 are not supported. The server validates the transfer.
+Open a **shaped or shapeless recipe that fits in a 3×3 grid** and press **+ / Fill**. On an AE2 Crafting Terminal, a regular click in JEI fills the module, and a regular click in EMI fills the built-in crafting grid. On supported terminals without a built-in transfer target for the recipe, a regular click fills the module.
 
-Use **Alt + the recipe transfer button** to target a module through Myotus, including terminals that already have their own crafting grid. The most recently clicked compatible module is preferred. Myotus settings let you change the modifier key.
+Press **Alt + the transfer button** to target the installed, visible Crafting Module. You can change the modifier in Myotus settings.
 
-On terminals with a native crafting or pattern handler, that handler keeps its normal transfer button. In EMI, use the additional **crafting module card +** button above the recipe arrow to explicitly fill this module. In JEI, this module is a fallback for AE2's terminal menus when no recipe-specific handler takes priority; external terminal menus need their own registration.
+When EMI’s `show-recipe-decorators` option is enabled, the **crafting card +** button above the standard recipe arrow targets the module directly.
 
-Each request fills **one recipe set**. Ingredients come from **ME storage first**, then your **main inventory and hotbar**. Player inventory slots locked for the open terminal are excluded.
+A regular module transfer fills **one recipe set**, using whatever ingredients are available. Hold **Shift** when pressing the transfer button to fill as many sets as the available stock and input slot limits allow. Use **Shift + Alt + the transfer button** to fill the module when the regular button would use the terminal's built-in transfer.
 
-Items already in the correct grid slots are retained. Items blocking the recipe are returned to ME storage first, then your inventory. If there is no capacity to return them, they stay in the grid. Missing ingredients can leave the grid only partially filled.
+Ingredients come from **ME storage first**, then your **main inventory and hotbar**. Player inventory slots locked for the open terminal are excluded. Items already in the correct grid slots are retained. Items blocking the recipe are returned to ME storage first, then your inventory. If there is no capacity to return them, they stay in the grid.
 
-Take the result from the module to complete the craft. Transfer does not request autocrafting for missing ingredients, continually refill the grid, or support a maximum transfer mode.
+Take the result from the module to complete the craft. Transfer does not request autocrafting for missing ingredients or continually refill the grid.
 
 ## Removing the card or closing the terminal
 
-The grid belongs to your currently open terminal menu. Its ingredients are not saved in the card or shared with another viewer's grid.
+The Crafting Module card stores the ingredients. Other players using the same terminal can see and use those ingredients.
 
-Removing the crafting module card or closing the terminal returns the remaining grid ingredients to your player inventory. Items that do not fit are dropped. The result preview does not become a crafted item when the grid is cleared.
+Unused ingredients stay on the card when you close the terminal or remove the card. The preview becomes a crafted item only when you take the result.
 
 ## Recipe
 

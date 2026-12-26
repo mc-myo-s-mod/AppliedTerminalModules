@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "appliedterminalmodules:item/ender_chests_module"
+  }
+}

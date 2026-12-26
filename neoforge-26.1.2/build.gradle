@@ -1,2 +1,230 @@
-// Reserved for the NeoForge 26.1.2 port. No mod artifact is produced yet.
-plugins { id 'base' }
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = project.mod_group_id
+version = project.mod_version
+
+base {
+    archivesName = "AppliedTerminalModules-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.java_version.toString()))
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'ModMaven'
+        url = 'https://modmaven.dev'
+        content {
+            includeGroup 'appeng'
+            includeGroup 'org.appliedenergistics'
+            includeGroup 'de.mari_023'
+        }
+    }
+    maven {
+        name = "Jared's maven"
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        name = 'Curios'
+        url = 'https://maven.theillusivec4.top'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+}
+
+def commonDir = file('../common')
+def loaderResourceDirs = [file('src/main/resources'), file('src/generated/resources')]
+def generatedCommonResourcesDir = layout.buildDirectory.dir('generated/resources/atmCommon')
+def syncATMCommonResources = tasks.register('syncATMCommonResources', Sync) {
+    from new File(commonDir, 'src/main/resources')
+    into generatedCommonResourcesDir
+    inputs.files(loaderResourceDirs.collect { fileTree(it) })
+            .withPropertyName('loaderResourceOverrides').withPathSensitivity(PathSensitivity.RELATIVE)
+    exclude { details ->
+        !details.directory && loaderResourceDirs.any { new File(it, details.relativePath.pathString).isFile() }
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDir new File(commonDir, 'src/main/java')
+        java.srcDir new File(commonDir, 'src/minecraft/java')
+        java.srcDir new File(commonDir, 'src/neoforge/java')
+        resources.srcDir files(generatedCommonResourcesDir).builtBy(syncATMCommonResources)
+        resources.srcDir 'src/generated/resources'
+    }
+    gameTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestCompileOnly.extendsFrom compileOnly
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+neoForge {
+    // Ender Storage 2.15 and CodeChickenLib 4.8 require at least 26.1.2.114.
+    version = providers.gradleProperty('enable_ender_storage').orNull == 'true'
+            ? providers.gradleProperty('ender_neo_version').getOrElse('26.1.2.114') : project.neo_version
+    addModdingDependenciesTo sourceSets.gameTest
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        appliedterminalmodules_gametest {
+            sourceSet(sourceSets.gameTest)
+        }
+    }
+
+    if (project.hasProperty('parchment_mappings_version') && project.hasProperty('parchment_minecraft_version')) {
+        parchment {
+            mappingsVersion = project.parchment_mappings_version
+            minecraftVersion = project.parchment_minecraft_version
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run-client')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty("guideme.ae2.guide.sources", "${file('src/main/resources').absolutePath}/assets/${mod_id}/ae2guide")
+            systemProperty("guideme.ae2.guide.sourcesNamespace", mod_id)
+        }
+
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            loadedMods = [mods.appliedterminalmodules, mods.appliedterminalmodules_gametest]
+            sourceSet = sourceSets.gameTest
+            programArguments.addAll '--tests', "${mod_id}:*"
+        }
+
+        data {
+            serverData()
+            gameDirectory = project.file('run-data')
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath(),
+                    '--existing', new File(commonDir, 'src/main/resources').getAbsolutePath()
+        }
+
+        configureEach {
+            if (name != 'gameTestServer') {
+                loadedMods = [mods.appliedterminalmodules]
+            }
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+}
+
+dependencies {
+    // Use loader-specific Modrinth version IDs. Optional dev runtimes are independently selectable.
+    [
+        ender_storage: ['maven.modrinth:ender-storage:pQv5MWRh', 'maven.modrinth:codechicken-lib:kyoyNSZZ'],
+        dim_storage: ['maven.modrinth:dimstorage:tsOpH5Mt', 'maven.modrinth:edivadlib:srSF6gqV']
+    ].each { integration, artifacts ->
+        def enabled = providers.gradleProperty("enable_${integration}").orNull == 'true'
+        artifacts.each { coordinate ->
+            compileOnly coordinate
+            if (enabled) {
+                modDevRuntimeDependencies coordinate
+            }
+        }
+    }
+
+    implementation "me.myogoo:myotus:${myotus_version}"
+    implementation "org.appliedenergistics:appliedenergistics2:${ae2_version}"
+
+    compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
+    runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
+
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // Match the PF-EMI build used by Myotus on 26.1.2.
+    def pfEmi = 'maven.modrinth:pf-emi:N2tHzL14'
+    compileOnly(pfEmi) { transitive = false }
+
+    def viewer = findProperty('recipe_viewer') ?: 'none'
+    if (!(viewer in ['none', 'jei', 'emi'])) {
+        throw new GradleException('recipe_viewer must be none, jei or emi on 26.1.2')
+    }
+    if (viewer == 'jei') {
+        modDevRuntimeDependencies "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    } else if (viewer == 'emi') {
+        modDevRuntimeDependencies(pfEmi) { transitive = false }
+    }
+
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [minecraft_version      : minecraft_version,
+                             minecraft_version_range: minecraft_version_range,
+                             neo_version            : neo_version,
+                             neo_version_range      : neo_version_range,
+                             loader_version_range   : loader_version_range,
+                             mod_id                 : mod_id,
+                             mod_name               : mod_name,
+                             mod_license            : mod_license,
+                             mod_version            : mod_version,
+                             mod_authors            : mod_authors,
+                             mod_description        : mod_description,
+                             ae2_version_range      : ae2_version_range,
+                             myotus_version         : myotus_version,
+                             guideme_version_range  : guideme_version_range,
+                             jei_version_range      : jei_version_range,
+                             curios_version_range   : curios_version_range]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask syncATMCommonResources
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('processResources').configure {
+    exclude '.cache/**'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(Jar).configureEach {
+    exclude 'me/myogoo/appliedterminalmodules/gametest/**'
+    exclude 'me/myogoo/appliedterminalmodules/verification/**'
+    exclude 'data/appliedterminalmodules/structure/empty.nbt'
+    exclude 'data/appliedterminalmodules/structures/empty.nbt'
+}
+
+tasks.named('runServer', JavaExec).configure {
+    standardInput = System.in
+}

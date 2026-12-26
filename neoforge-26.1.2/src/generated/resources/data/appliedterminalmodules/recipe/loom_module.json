@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:basic_card",
+    "minecraft:loom"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:loom_module"
+  }
+}

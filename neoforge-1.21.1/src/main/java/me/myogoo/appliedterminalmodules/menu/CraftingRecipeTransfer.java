@@ -10,8 +10,6 @@ import appeng.api.networking.energy.IEnergySource;
 import appeng.api.networking.security.IActionHost;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.KeyCounter;
-import appeng.api.storage.StorageHelper;
-import appeng.items.storage.ViewCellItem;
 import appeng.me.helpers.ActionHostEnergySource;
 import appeng.me.storage.NullInventory;
 import appeng.menu.me.common.MEStorageMenu;
@@ -36,6 +34,10 @@ public final class CraftingRecipeTransfer {
     private CraftingRecipeTransfer() {}
 
     public static void transfer(ServerPlayer player, int containerId, ResourceLocation recipeId) {
+        transfer(player, containerId, recipeId, false);
+    }
+
+    public static void transfer(ServerPlayer player, int containerId, ResourceLocation recipeId, boolean maxTransfer) {
         if (!player.isAlive() || player.isSpectator() || player.hasDisconnected()
                 || !(player.containerMenu instanceof MEStorageMenu menu)
                 || menu.containerId != containerId || !menu.isValidMenu() || !menu.stillValid(player)) return;
@@ -48,12 +50,16 @@ public final class CraftingRecipeTransfer {
                 || recipe.getIngredients().size() > 9) return;
         var ingredients = CraftingRecipeUtil.ensure3by3CraftingMatrix(recipe).stream()
                 .map(ingredient -> ingredient.isEmpty() ? null : (Predicate<ItemStack>) ingredient).toList();
-        fillInputs(menu, slots, ingredients);
+        fillInputs(menu, slots, ingredients, maxTransfer);
         CraftingModuleProvider.refresh(menu);
         // Vanilla broadcasts the slot changes at the end of the server tick.
     }
 
     public static void transferWorkstation(ServerPlayer player, int containerId, ResourceLocation recipeId) {
+        transferWorkstation(player, containerId, recipeId, false);
+    }
+
+    public static void transferWorkstation(ServerPlayer player, int containerId, ResourceLocation recipeId, boolean maxTransfer) {
         if (!player.isAlive() || player.isSpectator() || player.hasDisconnected()
                 || !(player.containerMenu instanceof MEStorageMenu menu)
                 || menu.containerId != containerId || !menu.isValidMenu() || !menu.stillValid(player)) return;
@@ -64,7 +70,7 @@ public final class CraftingRecipeTransfer {
         if (ingredients.size() != kind.inputCount()) return;
         var slots = MyotusAPI.terminalModules().slots(menu, kind.card());
         if (slots.size() != kind.inputCount() + 1 || slots.stream().anyMatch(slot -> !slot.isActive())) return;
-        fillInputs(menu, slots, ingredients);
+        fillInputs(menu, slots, ingredients, maxTransfer);
         if (kind == WorkstationKind.STONECUTTING) WorkstationModuleProvider.selectRecipe(menu, holder.id());
         WorkstationModuleProvider.refresh(menu, kind);
     }
@@ -90,75 +96,17 @@ public final class CraftingRecipeTransfer {
         return List.of();
     }
 
-    private static void fillInputs(MEStorageMenu menu, List<Slot> slots, List<Predicate<ItemStack>> ingredients) {
-        var player = menu.getPlayer();
+    private static void fillInputs(MEStorageMenu menu, List<Slot> slots, List<Predicate<ItemStack>> ingredients,
+            boolean maxTransfer) {
         var host = menu.getHost();
         var storage = host.getLinkStatus().connected() ? host.getInventory() : NullInventory.of();
         IEnergySource energy = host instanceof IEnergySource source ? source
                 : host instanceof IActionHost actionHost ? new ActionHostEnergySource(actionHost) : IEnergySource.empty();
-        var filter = ViewCellItem.createItemFilter(menu.getViewCells());
-
-        // Clear all mismatches first so ingredients from the old recipe can be used in new positions.
-        for (int i = 0; i < ingredients.size(); i++) {
-            Slot slot = slots.get(i);
-            ItemStack stack = slot.getItem();
-            if (stack.isEmpty() || ingredients.get(i) != null && ingredients.get(i).test(stack)) continue;
-            stack = stack.copy();
-            var key = AEItemKey.of(stack);
-            long inserted = StorageHelper.poweredInsert(energy, storage, key, stack.getCount(), menu.getActionSource());
-            stack.shrink((int) inserted);
-            returnToPlayer(menu, stack);
-            // A full inventory must keep the remainder in the grid, never drop or replace it.
-            slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
-        }
-
-        KeyCounter available = storage.getAvailableStacks();
-        for (int i = 0; i < ingredients.size(); i++) {
-            var slot = slots.get(i);
-            var ingredient = ingredients.get(i);
-            if (slot.hasItem() || ingredient == null) continue;
-            ItemStack input = ItemStack.EMPTY;
-            for (var key : matchingKeys(ingredient, filter, available)) {
-                if (!menu.isKeyVisible(key)) continue;
-                long extracted = StorageHelper.poweredExtraction(energy, storage, key, 1, menu.getActionSource());
-                if (extracted > 0) {
-                    input = key.toStack((int) extracted);
-                    break;
-                }
-            }
-            if (input.isEmpty()) {
-                for (int playerSlot = 0; playerSlot < player.getInventory().items.size(); playerSlot++) {
-                    if (menu.isPlayerInventorySlotLocked(playerSlot)) continue;
-                    var stack = player.getInventory().getItem(playerSlot);
-                    if (!stack.isEmpty() && ingredient.test(stack)) {
-                        input = stack.split(1);
-                        break;
-                    }
-                }
-            }
-            slot.setByPlayer(input);
-        }
-        player.getInventory().setChanged();
+        new ModuleInputTransfer(menu, storage, energy, menu.getPlayerInventory().items)
+                .fill(slots, ingredients, maxTransfer);
     }
 
-    private static void returnToPlayer(MEStorageMenu menu, ItemStack remainder) {
-        var inventory = menu.getPlayerInventory();
-        // Inventory.add discards overflow for creative players. Move only what fits, including in creative mode.
-        for (int pass = 0; pass < 2 && !remainder.isEmpty(); pass++) {
-            for (int i = 0; i < inventory.items.size() && !remainder.isEmpty(); i++) {
-                if (menu.isPlayerInventorySlotLocked(i)) continue;
-                var current = inventory.getItem(i);
-                if (pass == 0 && !current.isEmpty() && ItemStack.isSameItemSameComponents(current, remainder)) {
-                    int count = Math.min(remainder.getCount(), current.getMaxStackSize() - current.getCount());
-                    if (count > 0) { current.grow(count); remainder.shrink(count); }
-                } else if (pass == 1 && current.isEmpty()) {
-                    inventory.setItem(i, remainder.split(Math.min(remainder.getCount(), remainder.getMaxStackSize())));
-                }
-            }
-        }
-    }
-
-    private static List<AEItemKey> matchingKeys(Predicate<ItemStack> ingredient, IPartitionList filter, KeyCounter available) {
+    static List<AEItemKey> matchingKeys(Predicate<ItemStack> ingredient, IPartitionList filter, KeyCounter available) {
         // Keep crafting's ingredient-order/fuzzy candidate lookup; smithing supplies only native predicates.
         var candidates = ingredient instanceof Ingredient hint
                 ? Arrays.stream(hint.getItems()).map(AEItemKey::of).filter(key -> key != null)

@@ -23,7 +23,6 @@ import me.myogoo.appliedterminalmodules.AppliedTerminalModules;
 import me.myogoo.appliedterminalmodules.init.ModItems;
 import me.myogoo.appliedterminalmodules.menu.CraftingRecipeTransfer;
 import me.myogoo.myotus.api.MyotusAPI;
-import me.myogoo.myotus.menu.MyoSlotSemantics;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -98,6 +97,62 @@ public final class RecipeTransferGameTests {
         var complete = snapshot(fixture);
         transfer(fixture, "chest");
         assertUnchanged(helper, fixture, complete, "Repeated complete request");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void maxTransferSharesPowerAcrossIngredients(GameTestHelper helper) {
+        var fixture = network(helper, 32, PowerMultiplier.CONFIG.multiply(5), true);
+        var host = host(fixture);
+        host.contents.put(AEItemKey.of(Items.COAL), 8L);
+        host.contents.put(AEItemKey.of(Items.STICK), 8L);
+        fixture.player().getInventory().setItem(0, new ItemStack(Items.COAL, 1));
+
+        CraftingRecipeTransfer.transfer(fixture.player(), fixture.menu().containerId, id("torch"), true);
+        var grid = slots(fixture);
+        assertStack(helper, grid.get(0).getItem(), Items.COAL, 3);
+        assertStack(helper, grid.get(3).getItem(), Items.STICK, 3);
+        assertStack(helper, grid.get(9).getItem(), Items.TORCH, 4);
+        helper.assertTrue(host.count(Items.COAL) == 6 && host.count(Items.STICK) == 5
+                        && fixture.player().getInventory().countItem(Items.COAL) == 0,
+                "Five powered extractions plus one inventory item must fill three torch recipes");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void maxTransferBalancesRepeatedIngredientsAcrossFilledSlots(GameTestHelper helper) {
+        var fixture = network(helper, 32, 64, true);
+        var host = host(fixture);
+        var inventory = fixture.player().getInventory();
+        host.contents.put(AEItemKey.of(Items.OAK_PLANKS), 11L);
+        inventory.setItem(0, new ItemStack(Items.OAK_PLANKS, 6));
+
+        transfer(fixture, "chest");
+        var grid = slots(fixture);
+        for (int i = 0; i < 9; i++) {
+            if (i != 4) assertStack(helper, grid.get(i).getItem(), Items.OAK_PLANKS, 1);
+        }
+
+        CraftingRecipeTransfer.transfer(fixture.player(), fixture.menu().containerId, id("chest"), true);
+        for (int i = 0; i < 9; i++) {
+            if (i == 4) {
+                helper.assertTrue(grid.get(i).getItem().isEmpty(), "Maximum transfer must leave the center empty");
+            } else {
+                assertStack(helper, grid.get(i).getItem(), Items.OAK_PLANKS, 2);
+            }
+        }
+        assertStack(helper, grid.getLast().getItem(), Items.CHEST, 1);
+        helper.assertTrue(host.count(Items.OAK_PLANKS) + inventory.countItem(Items.OAK_PLANKS) == 1,
+                "Seventeen planks must leave one spare after filling two complete chest recipes");
+        helper.assertTrue(total(fixture, Items.CHEST) + host.count(Items.CHEST) == 0
+                        && fixture.menu().getCarried().isEmpty(),
+                "Maximum transfer must leave the result as a preview");
+
+        var before = snapshot(fixture);
+        var stored = Map.copyOf(host.contents);
+        CraftingRecipeTransfer.transfer(fixture.player(), fixture.menu().containerId, id("chest"), true);
+        assertUnchanged(helper, fixture, before, "Repeated maximum transfer");
+        helper.assertTrue(host.contents.equals(stored), "A single spare plank cannot fill another set");
         helper.succeed();
     }
 
@@ -275,7 +330,7 @@ public final class RecipeTransferGameTests {
         var menu = TestTerminals.menu(helper, player, host);
         host.source = menu.getActionSource();
         TestTerminals.install(menu, ModItems.CRAFTING_MODULE.get());
-        return new TestTerminals.Fixture(player, menu, List.copyOf(menu.getSlots(MyoSlotSemantics.MYO_UPGRADE_SLOT)));
+        return new TestTerminals.Fixture(player, menu, TestTerminals.cardSlots(menu));
     }
 
     private static StorageHost host(TestTerminals.Fixture fixture) { return (StorageHost) fixture.menu().getHost(); }

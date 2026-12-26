@@ -1,0 +1,17 @@
+{
+  "includes": ["base.json"],
+  "background": { "texture": "appliedterminalmodules:textures/gui/restock.png", "textureWidth": 126, "textureHeight": 105, "srcRect": [0, 0, 126, 105] },
+  "images": {
+    "badge": { "texture": "appliedterminalmodules:textures/item/restock_module.png", "textureWidth": 16, "textureHeight": 16, "srcRect": [0, 0, 16, 16] }
+  },
+  "widgets": {
+    "drag": { "left": 0, "top": 0, "width": 126, "height": 20 },
+    "badge": { "left": 5, "top": 2, "width": 16, "height": 16 },
+    "title": { "left": 25, "top": 2, "width": 90, "height": 16 },
+    "grid": { "left": 8, "top": 22, "width": 60, "height": 60 },
+    "plus": { "left": 76, "top": 23, "width": 42, "height": 18 },
+    "target": { "left": 76, "top": 43, "width": 42, "height": 18 },
+    "minus": { "left": 76, "top": 63, "width": 42, "height": 18 },
+    "fill": { "left": 8, "top": 84, "width": 110, "height": 18 }
+  }
+}

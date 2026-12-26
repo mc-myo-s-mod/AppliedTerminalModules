@@ -24,7 +24,6 @@ import me.myogoo.appliedterminalmodules.menu.CraftingRecipeTransfer;
 import me.myogoo.appliedterminalmodules.menu.WorkstationKind;
 import me.myogoo.appliedterminalmodules.menu.WorkstationModuleProvider;
 import me.myogoo.myotus.api.MyotusAPI;
-import me.myogoo.myotus.menu.MyoSlotSemantics;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -66,6 +65,50 @@ public final class WorkstationTransferGameTests {
         var before = snapshot(fixture);
         for (int i = 0; i < 3; i++) transfer(helper, fixture, SLAB);
         assertUnchanged(helper, fixture, before, "Repeated one-set stonecutting requests");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void maxStonecuttingTopsUpToTheInputStackLimit(GameTestHelper helper) {
+        var fixture = workstation(helper, STONE);
+        var inventory = fixture.player().getInventory();
+        var slots = slots(fixture, STONE);
+        slots.getFirst().setByPlayer(new ItemStack(Items.STONE, 60));
+        inventory.setItem(0, new ItemStack(Items.STONE, 10));
+
+        transfer(helper, fixture, SLAB, true);
+
+        assertStack(helper, slots.getFirst().getItem(), Items.STONE, 64);
+        assertStack(helper, slots.getLast().getItem(), Items.STONE_SLAB, 2);
+        helper.assertTrue(id(SLAB).equals(WorkstationModuleProvider.selectedRecipe(fixture.menu())),
+                "Maximum transfer must select the requested stonecutting recipe");
+        helper.assertTrue(inventory.countItem(Items.STONE) == 6 && inventory.countItem(Items.STONE_SLAB) == 0
+                        && fixture.menu().getCarried().isEmpty(),
+                "The extra stone must remain in the inventory and the slabs must remain a preview");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void maxSmithingIsLimitedByTheNonStackableBase(GameTestHelper helper) {
+        var fixture = workstation(helper, SMITH);
+        var inventory = fixture.player().getInventory();
+        inventory.setItem(0, new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 4));
+        inventory.setItem(1, new ItemStack(Items.DIAMOND_SWORD));
+        inventory.setItem(2, new ItemStack(Items.DIAMOND_SWORD));
+        inventory.setItem(3, new ItemStack(Items.NETHERITE_INGOT, 4));
+
+        transfer(helper, fixture, UPGRADE, true);
+
+        var slots = slots(fixture, SMITH);
+        assertStack(helper, slots.get(0).getItem(), Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 1);
+        assertStack(helper, slots.get(1).getItem(), Items.DIAMOND_SWORD, 1);
+        assertStack(helper, slots.get(2).getItem(), Items.NETHERITE_INGOT, 1);
+        assertStack(helper, slots.getLast().getItem(), Items.NETHERITE_SWORD, 1);
+        helper.assertTrue(inventory.countItem(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE) == 3
+                        && inventory.countItem(Items.DIAMOND_SWORD) == 1
+                        && inventory.countItem(Items.NETHERITE_INGOT) == 3
+                        && inventory.countItem(Items.NETHERITE_SWORD) == 0 && fixture.menu().getCarried().isEmpty(),
+                "The base limits all three slots to one set and transfer leaves the output as a preview");
         helper.succeed();
     }
 
@@ -266,7 +309,7 @@ public final class WorkstationTransferGameTests {
         var menu = TestTerminals.menu(helper, player, host);
         host.source = menu.getActionSource();
         TestTerminals.install(menu, kind.card());
-        return new TestTerminals.Fixture(player, menu, List.copyOf(menu.getSlots(MyoSlotSemantics.MYO_UPGRADE_SLOT)));
+        return new TestTerminals.Fixture(player, menu, TestTerminals.cardSlots(menu));
     }
 
     private static StorageHost host(TestTerminals.Fixture fixture) { return (StorageHost) fixture.menu().getHost(); }
@@ -278,8 +321,13 @@ public final class WorkstationTransferGameTests {
     private static ResourceLocation id(String recipe) { return ResourceLocation.withDefaultNamespace(recipe); }
 
     private static void transfer(GameTestHelper helper, TestTerminals.Fixture fixture, String recipe) {
+        transfer(helper, fixture, recipe, false);
+    }
+
+    private static void transfer(GameTestHelper helper, TestTerminals.Fixture fixture, String recipe,
+            boolean maxTransfer) {
         try {
-            CraftingRecipeTransfer.transferWorkstation(fixture.player(), fixture.menu().containerId, id(recipe));
+            CraftingRecipeTransfer.transferWorkstation(fixture.player(), fixture.menu().containerId, id(recipe), maxTransfer);
         } catch (RuntimeException error) {
             // This embedded player has not negotiated S2C state payloads; mutation finishes before synchronization.
             helper.assertTrue(error.getMessage() != null && error.getMessage().contains("may not be sent to the client"),

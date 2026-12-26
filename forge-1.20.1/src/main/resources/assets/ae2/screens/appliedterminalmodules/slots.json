@@ -1,0 +1,6 @@
+{
+  "images": {
+    "slot": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [0, 0, 18, 18] },
+    "result": { "texture": "appliedterminalmodules:textures/gui/widgets.png", "textureWidth": 256, "textureHeight": 128, "srcRect": [20, 0, 24, 24] }
+  }
+}

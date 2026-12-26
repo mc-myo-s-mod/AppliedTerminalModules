@@ -20,9 +20,11 @@ Install this card in a [Myotus terminal card slot](index.md) to use a stonecutte
 
 Place a valid input in the stonecutter and select the output you want. Available conversions follow the stonecutter recipes registered in the world. Take the output to complete the recipe.
 
-Use the mouse wheel or page arrows to browse outputs. In JEI or EMI, **Alt + the recipe transfer button** targets the module. One set of ingredients is taken from ME storage, then your inventory, and the requested output is selected. The module must be installed and visible. The modifier key can be changed in Myotus settings.
+Browse results with the mouse wheel or page arrows. With the module installed and its panel visible, press **+ / Fill** in JEI or EMI when transfer is available for the recipe. If the recipe has a built-in transfer target, use **Alt + the transfer button** to select the module. The transfer also selects the requested output.
 
-If you remove the module card or close the terminal, the remaining input is returned to your player inventory; items that do not fit are dropped.
+Module transfer fills one set by default and can move available ingredients when some are missing. Hold **Shift** to fill up to the available stock and input slot limits. Hold **Shift + Alt** when you need to choose the module as well. Matching inputs already in place are kept. The module checks ME storage first, then your inventory. Take the result yourself.
+
+Unused inputs stay on the card when you close the terminal or remove the card. Reinstall it to continue.
 
 ## Recipe
 

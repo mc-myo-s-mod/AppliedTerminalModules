@@ -1,2 +1,190 @@
-// Reserved for the Forge 1.20.1 port. No mod artifact is produced yet.
-plugins { id 'base' }
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base.archivesName = "AppliedTerminalModules-${minecraft_version}"
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        java.srcDir rootProject.file('common/src/minecraft/java')
+        java.srcDir rootProject.file('common/src/mc1201_1211/java')
+        // AE2 15 uses its own card silhouette and classic terminal palette.
+        def commonTextures = rootProject.file('common/src/main/resources/assets/appliedterminalmodules/textures').toPath()
+        def forgeResources = project.file('src/main/resources')
+        resources.srcDir rootProject.file('common/src/main/resources')
+        resources.exclude { entry ->
+            !entry.directory && entry.file.toPath().startsWith(commonTextures) && new File(forgeResources, entry.path).isFile()
+        }
+        resources.srcDir 'src/generated/resources'
+    }
+    gameTest {
+        java.srcDir rootProject.file('common/src/gameTest1201_1211/java')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestCompileOnly.extendsFrom compileOnly
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            workingDirectory project.file('run-client')
+            args '--mixin.config', 'appliedterminalmodules.forge.mixins.json'
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            workingDirectory project.file('run-server')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        gameTestServer {
+            workingDirectory project.file('run-gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                appliedterminalmodules_gametest {
+                    source sourceSets.gameTest
+                }
+            }
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', mod_id, '--all',
+                    '--output', file('src/generated/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath,
+                    '--existing', rootProject.file('common/src/main/resources/').absolutePath
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        url = 'https://modmaven.dev'
+        content {
+            includeGroup 'appeng'
+            includeGroup 'org.appliedenergistics'
+        }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+    maven {
+        url = 'https://maven.terraformersmc.com'
+        content { includeGroup 'dev.emi' }
+    }
+    maven {
+        url = 'https://maven.theillusivec4.top'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+}
+
+dependencies {
+    // Use loader-specific Modrinth version IDs. Optional dev runtimes are independently selectable.
+    [
+        ender_storage: ['maven.modrinth:ender-storage:pTEnM5jC', 'maven.modrinth:codechicken-lib:mHnsOw3Y'],
+        dim_storage: ['maven.modrinth:dimstorage:zTdvqYPN', 'maven.modrinth:edivadlib:vN5I1S1f'],
+        ender_chests: ['maven.modrinth:enderchests:qN5rqO9J', 'maven.modrinth:shetiphiancore:fNkc0v2k']
+    ].each { integration, artifacts ->
+        def enabled = providers.gradleProperty("enable_${integration}").orNull == 'true'
+        artifacts.each { coordinate ->
+            compileOnly fg.deobf(coordinate)
+            if (enabled) {
+                runtimeOnly fg.deobf(coordinate)
+            }
+        }
+    }
+
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    implementation fg.deobf("me.myogoo:myotus:${myotus_version}")
+    implementation fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+    implementation fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
+
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+
+    compileOnly fg.deobf("dev.emi:emi-forge:${emi_version}")
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            myotus_version         : myotus_version,
+            ae2_version            : ae2_version,
+            guideme_version        : guideme_version,
+            curios_version         : curios_version,
+            jei_version            : jei_version,
+            emi_version            : emi_version
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+    exclude '.cache/**'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes('MixinConfigs': 'appliedterminalmodules.forge.mixins.json')
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(Jar).configureEach {
+    exclude 'me/myogoo/appliedterminalmodules/gametest/**'
+    exclude 'me/myogoo/appliedterminalmodules/verification/**'
+    exclude 'data/appliedterminalmodules/structure/empty.nbt'
+    exclude 'data/appliedterminalmodules/structures/empty.nbt'
+}
+
+tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }

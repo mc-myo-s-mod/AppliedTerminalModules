@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:advanced_card",
+    "ae2:charger",
+    "ae2:engineering_processor"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:charging_module"
+  }
+}

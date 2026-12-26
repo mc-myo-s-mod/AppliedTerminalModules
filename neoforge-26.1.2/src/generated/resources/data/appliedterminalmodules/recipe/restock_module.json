@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ae2:advanced_card",
+    "minecraft:hopper",
+    "ae2:calculation_processor"
+  ],
+  "result": {
+    "id": "appliedterminalmodules:restock_module"
+  }
+}
